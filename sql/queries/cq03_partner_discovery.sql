@@ -1,12 +1,12 @@
 -- =====================================================================
 -- CQ-03: Partner discovery (FR-04, FR-11, NFR-03)
 -- Owner: Oğuzhan Vural
--- Finds partners for user 1 whose languages complement user 1's
+-- Finds partners for user 2 whose languages complement user 2's
 -- (their native = my target AND their target = my native) and whose
--- weekly availability overlaps with user 1's. Ranked by overlap.
+-- weekly availability overlaps with user 2's. Ranked by overlap.
 -- Techniques: CTEs, self-joins (User_Languages x2, Availabilities x2),
 -- subqueries (IN), NOT EXISTS, SUM + GROUP BY, ORDER BY, LIMIT.
--- In Flask: replace the literal 1 with a %(me)s parameter.
+-- In Flask: replace the literal 2 with a %(me)s parameter.
 -- =====================================================================
 
 WITH
@@ -20,11 +20,11 @@ lang_match AS (
       AND their_target.is_native = FALSE
       -- their native language is a language I am learning
       AND their_native.language_id IN (SELECT language_id FROM User_Languages
-                                       WHERE user_id = 1 AND is_native = FALSE)
+                                       WHERE user_id = 2 AND is_native = FALSE)
       -- their target language is one of my native languages
       AND their_target.language_id IN (SELECT language_id FROM User_Languages
-                                       WHERE user_id = 1 AND is_native = TRUE)
-      AND their_native.user_id <> 1
+                                       WHERE user_id = 2 AND is_native = TRUE)
+      AND their_native.user_id <> 2
 ),
 -- 2) Total weekly overlap (minutes) between my slots and each other user's slots
 overlap AS (
@@ -37,8 +37,8 @@ overlap AS (
          ON  other.day_of_week = mine.day_of_week
          AND mine.start_time  < other.end_time      -- overlap test
          AND other.start_time < mine.end_time
-    WHERE mine.user_id = 1
-      AND other.user_id <> 1
+    WHERE mine.user_id = 2
+      AND other.user_id <> 2
     GROUP BY other.user_id
 )
 -- 3) Combine, score, filter and rank
@@ -54,7 +54,7 @@ JOIN Users  u ON u.user_id    = l.partner_id
 WHERE u.is_active = TRUE
   AND NOT EXISTS (                       -- skip partners I already dismissed
         SELECT 1 FROM Partner_Matches pm
-        WHERE pm.user_id = 1
+        WHERE pm.user_id = 2
           AND pm.partner_user_id = l.partner_id
           AND pm.status = 'Dismissed')
 ORDER BY compatibility_score DESC, u.username
