@@ -1,3 +1,4 @@
+-- Owner: Ali Alp Gözüküçük | Tables: Reviews, Reports 
 CREATE TABLE Reviews (
     review_id INT NOT NULL GENERATED ALWAYS AS IDENTITY,
     session_id INT NOT NULL ON DELETE RESTRICT,
