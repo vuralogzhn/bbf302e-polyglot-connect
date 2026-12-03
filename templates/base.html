@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PolyGlot Connect{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #222; }
+    nav a { margin-right: 1rem; }
+    table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+    th, td { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; }
+    th { background: #f3f3f3; }
+    .muted { color: #666; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <nav><a href="{{ url_for('index') }}">Home</a><a href="{{ url_for('db_check') }}">DB check</a></nav>
+  {% block content %}{% endblock %}
+</body>
+</html>
