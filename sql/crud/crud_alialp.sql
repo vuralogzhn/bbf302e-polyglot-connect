@@ -1,3 +1,4 @@
+-- Owner: Ali Alp Gözüküçük
 -- Reviews: CREATE
 INSERT INTO Reviews (session_id, reviewer_id, reviewee_id, rating, comment, created_at) VALUES 
 (8, 16, 14, 4, 'Good practice, Elena is improving fast.', '2026-11-27 21:15+03');
