@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>PolyGlot Connect</h1>
+<p>Community-based language exchange platform (BBF 302E, Fall 2026).</p>
+<ul>
+  <li><a href="{{ url_for('db_check') }}">Database connection check</a> (row count of all 11 tables)</li>
+  <li><a href="{{ url_for('user_availability', user_id=1) }}">Weekly availability of user 1</a></li>
+  <li><a href="{{ url_for('partner_discovery', user_id=1) }}">Partner discovery for user 1 (CQ-03)</a></li>
+</ul>
+{% endblock %}
