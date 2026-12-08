@@ -1,10 +1,14 @@
 -- =====================================================================
 -- CQ-02: Find users by multiple languages (FR-03)
 -- Owner: Cumali Sarı
--- Finds active users who match ALL given (language, native/learning)
--- conditions, e.g. native Spanish AND learning English.
--- Techniques: CTE, JOINs, subquery (IN), GROUP BY + HAVING COUNT(DISTINCT),
--- STRING_AGG, ORDER BY.
+-- Relational division: returns the active users for whom there is NO
+-- wanted (language, native/learning) condition that they fail to satisfy,
+-- i.e. users that have ALL wanted conditions.
+--   Dividend : User_Languages(user_id, language_id, is_native)
+--   Divisor  : wanted(language_id, is_native)
+--   Pattern  : NOT EXISTS (wanted w WHERE NOT EXISTS (matching user row))
+-- Example: native Spanish AND learning English.
+-- Techniques: CTE, double NOT EXISTS (division), JOINs, GROUP BY, STRING_AGG.
 -- In Flask (routes/languages.py) the VALUES list becomes two array
 -- parameters: %(ids)s and %(flags)s.
 -- =====================================================================
@@ -22,12 +26,14 @@ FROM Users u
 JOIN User_Languages ul ON ul.user_id = u.user_id
 JOIN Languages l       ON l.language_id = ul.language_id
 WHERE u.is_active = TRUE
-  AND u.user_id IN (
-        SELECT f.user_id
-        FROM User_Languages f
-        JOIN wanted w ON w.language_id = f.language_id
-                     AND w.is_native   = f.is_native
-        GROUP BY f.user_id
-        HAVING COUNT(DISTINCT f.language_id) = (SELECT COUNT(*) FROM wanted))
+  AND NOT EXISTS (                              -- no wanted condition ...
+        SELECT 1
+        FROM wanted w
+        WHERE NOT EXISTS (                      -- ... that the user fails to have
+              SELECT 1
+              FROM User_Languages f
+              WHERE f.user_id     = u.user_id
+                AND f.language_id = w.language_id
+                AND f.is_native   = w.is_native))
 GROUP BY u.user_id, u.username, u.full_name
 ORDER BY u.username;
