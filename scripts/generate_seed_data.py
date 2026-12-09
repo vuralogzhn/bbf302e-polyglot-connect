@@ -7,7 +7,7 @@ foreign-key order; about 11,000 rows by default.
 Usage (from the project root):
     pip install Faker tzdata
     python scripts/generate_seed_data.py                 # 500 users, default seed 42, if want to change, use --seed <number>
-    python scripts/generate_seed_data.py --clean         # also delete old hand-written seed files
+    python scripts/generate_seed_data.py --clean         # also delete old seed files
     python scripts/init_db.py                            # then load schema + seed
 
 The script only WRITES .sql files into sql/seed/. It never touches the database.
