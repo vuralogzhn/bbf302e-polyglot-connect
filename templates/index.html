@@ -4,8 +4,8 @@
 <p>Community-based language exchange platform (BBF 302E, Fall 2026).</p>
 <ul>
   <li><a href="{{ url_for('db_check') }}">Database connection check</a> (row count of all 11 tables)</li>
-  <li><a href="{{ url_for('user_availability', user_id=2) }}">Weekly availability of user 2</a></li>
-  <li><a href="{{ url_for('partner_discovery', user_id=2) }}">Partner discovery for user 2 (CQ-03)</a></li>
+  <li><a href="{{ url_for('matching.user_availability', user_id=2) }}">Weekly availability of user 2 (FR-04)</a></li>
+  <li><a href="{{ url_for('matching.partner_discovery', user_id=2) }}">Partner recommendations for user 2 (FR-11, CQ-03)</a></li>
   <li><a href="{{ url_for('languages.list_languages') }}">Languages (admin, FR-02)</a></li>
   <li><a href="{{ url_for('languages.user_languages', user_id=2) }}">Languages of user 2 (FR-03)</a></li>
   <li><a href="{{ url_for('languages.search_users') }}">Find users by languages (CQ-02)</a></li>

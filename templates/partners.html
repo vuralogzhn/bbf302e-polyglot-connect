@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Partners for {{ user.full_name }}{% endblock %}
+{% block content %}
+<h1>Partner recommendations for {{ user.full_name }}</h1>
+<p class="muted">FR-11 / CQ-03: complementary languages and overlapping weekly availability,
+  compared in UTC (user time zone: {{ user.timezone }}).
+  <a href="{{ url_for('matching.user_availability', user_id=user.user_id) }}">Edit availability</a></p>
+
+{% for category, message in get_flashed_messages(with_categories=true) %}
+  <p class="muted"><strong>{{ message }}</strong></p>
+{% endfor %}
+
+<h2>Saved recommendations (Partner_Matches)</h2>
+<form method="post" action="{{ url_for('matching.refresh_partners', user_id=user.user_id) }}">
+  <button type="submit">Recalculate recommendations</button>
+</form>
+<table>
+  <tr><th>Partner</th><th>Time zone</th><th>Score</th><th>Status</th><th>Action</th></tr>
+  {% for m in stored %}
+  <tr>
+    <td><a href="{{ url_for('matching.partner_detail', user_id=user.user_id, partner_id=m.partner_user_id) }}">{{ m.full_name }}</a> ({{ m.username }})</td>
+    <td>{{ m.timezone }}</td>
+    <td>{{ m.compatibility_score }}</td>
+    <td>{{ m.status }}</td>
+    <td>
+      {% for st in ['Saved', 'Dismissed'] %}
+      <form method="post" style="display:inline"
+            action="{{ url_for('matching.set_match_status', user_id=user.user_id, partner_id=m.partner_user_id) }}">
+        <input type="hidden" name="status" value="{{ st }}">
+        <button type="submit">{{ 'Save' if st == 'Saved' else 'Dismiss' }}</button>
+      </form>
+      {% endfor %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">No active recommendations.</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Live CQ-03 result</h2>
+<table>
+  <tr><th>Partner</th><th>Time zone</th><th>Weekly overlap (min)</th><th>Score</th></tr>
+  {% for p in live %}
+  <tr>
+    <td><a href="{{ url_for('matching.partner_detail', user_id=user.user_id, partner_id=p.user_id) }}">{{ p.full_name }}</a> ({{ p.username }})</td>
+    <td>{{ p.timezone }}</td>
+    <td>{{ p.overlap_minutes }}</td>
+    <td>{{ p.compatibility_score }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4">No matching partners.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
