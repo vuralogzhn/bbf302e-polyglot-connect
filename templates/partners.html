@@ -18,7 +18,7 @@
   <tr><th>Partner</th><th>Time zone</th><th>Score</th><th>Status</th><th>Action</th></tr>
   {% for m in stored %}
   <tr>
-    <td><a href="{{ url_for('matching.partner_detail', user_id=user.user_id, partner_id=m.partner_user_id) }}">{{ m.full_name }}</a> ({{ m.username }})</td>
+    <td><a href="{{ url_for('matching.partner_detail', user_id=user.user_id, partner_id=m.partner_user_id) }}">{{ m.full_name }}</a> ({{ m.username }}){% if not m.is_active %} <em>(account inactive)</em>{% endif %}</td>
     <td>{{ m.timezone }}</td>
     <td>{{ m.compatibility_score }}</td>
     <td>{{ m.status }}</td>

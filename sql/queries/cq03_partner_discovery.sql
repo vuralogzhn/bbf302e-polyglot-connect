@@ -7,6 +7,8 @@
 -- Time zones: slots are stored in local time (Users.timezone). Every slot is
 -- converted to a UTC range on one reference week (Mon 2026-01-05) before the
 -- comparison, so 18:00 in Istanbul and 18:00 in New York do NOT overlap.
+-- Partner slots are also compared one week earlier/later, so overlaps that
+-- cross the Sunday -> Monday boundary after the conversion are found too.
 -- Techniques: CTEs, self-joins (User_Languages x2, slots x2), IN subqueries,
 -- range operators (&& overlap, * intersection), SUM + GROUP BY, NOT EXISTS,
 -- ORDER BY, LIMIT. In Flask (routes/matching.py) 2 is the %(me)s parameter.
@@ -37,14 +39,22 @@ utc_slots AS (
     FROM Availabilities a
     JOIN Users u ON u.user_id = a.user_id
 ),
+-- partner slots are also compared one week earlier / later, so an overlap that
+-- crosses the Sunday -> Monday boundary after the UTC conversion is not lost
+shifted AS (
+    SELECT o.user_id,
+           tstzrange(lower(o.slot) + w.shift, upper(o.slot) + w.shift) AS slot
+    FROM utc_slots o
+    CROSS JOIN (VALUES (INTERVAL '-7 days'), (INTERVAL '0 days'), (INTERVAL '7 days')) AS w(shift)
+    WHERE o.user_id <> 2
+),
 overlap AS (
     SELECT other.user_id AS partner_id,
            SUM(EXTRACT(EPOCH FROM upper(mine.slot * other.slot)
                                 - lower(mine.slot * other.slot)) / 60) AS overlap_minutes
     FROM utc_slots mine
-    JOIN utc_slots other ON mine.slot && other.slot
+    JOIN shifted other ON mine.slot && other.slot
     WHERE mine.user_id = 2
-      AND other.user_id <> 2
     GROUP BY other.user_id
 )
 SELECT u.user_id,

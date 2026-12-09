@@ -36,5 +36,6 @@
   <input type="time" name="end_time" required>
   <button type="submit">Add</button>
 </form>
-<p class="muted">Overlapping slots on the same day are rejected by the database (EXCLUDE constraint).</p>
+<p class="muted">Overlapping slots on the same day are rejected by the database (EXCLUDE constraint).
+  A slot cannot cross midnight: enter 23:00-24:00 as 23:00-23:59 and add the rest to the next day.</p>
 {% endblock %}

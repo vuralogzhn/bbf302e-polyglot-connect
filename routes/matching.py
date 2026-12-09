@@ -17,6 +17,7 @@ DB_ERRORS = (
     (errors.UniqueViolation, "A slot starting at this time already exists."),
     (errors.CheckViolation, "Invalid slot: the day must be 1-7 and the start time before the end time."),
     (errors.InvalidDatetimeFormat, "Invalid time format."),
+    (errors.NotNullViolation, "Day, start time and end time are required."),
 )
 
 # --------------------------------------------------------------------------- SQL
@@ -49,14 +50,22 @@ utc_slots AS (
     FROM Availabilities a
     JOIN Users u ON u.user_id = a.user_id
 ),
+-- partner slots are also compared one week earlier / later, so an overlap that
+-- crosses the Sunday -> Monday boundary after the UTC conversion is not lost
+shifted AS (
+    SELECT o.user_id,
+           tstzrange(lower(o.slot) + w.shift, upper(o.slot) + w.shift) AS slot
+    FROM utc_slots o
+    CROSS JOIN (VALUES (INTERVAL '-7 days'), (INTERVAL '0 days'), (INTERVAL '7 days')) AS w(shift)
+    WHERE o.user_id <> %(me)s
+),
 overlap AS (
     SELECT other.user_id AS partner_id,
            SUM(EXTRACT(EPOCH FROM upper(mine.slot * other.slot)
                                 - lower(mine.slot * other.slot)) / 60) AS overlap_minutes
     FROM utc_slots mine
-    JOIN utc_slots other ON mine.slot && other.slot
+    JOIN shifted other ON mine.slot && other.slot
     WHERE mine.user_id = %(me)s
-      AND other.user_id <> %(me)s
     GROUP BY other.user_id
 )
 SELECT u.user_id,
@@ -188,7 +197,7 @@ def partner_discovery(user_id):
     user = get_user_or_404(user_id)
     live = db.query(PARTNER_DISCOVERY_SQL, {"me": user_id})
     stored = db.query(
-        """SELECT pm.partner_user_id, u.username, u.full_name, u.timezone,
+        """SELECT pm.partner_user_id, u.username, u.full_name, u.timezone, u.is_active,
                   pm.compatibility_score, pm.status, pm.updated_at
            FROM Partner_Matches pm
            JOIN Users u ON u.user_id = pm.partner_user_id
@@ -272,11 +281,17 @@ def partner_detail(user_id, partner_id):
                JOIN Users u ON u.user_id = a.user_id
                WHERE a.user_id IN (%(uid)s, %(pid)s)
            ),
+           shifted AS (
+               SELECT tstzrange(lower(p.slot) + w.shift, upper(p.slot) + w.shift) AS slot
+               FROM utc_slots p
+               CROSS JOIN (VALUES (INTERVAL '-7 days'), (INTERVAL '0 days'), (INTERVAL '7 days')) AS w(shift)
+               WHERE p.user_id = %(pid)s
+           ),
            common AS (
                SELECT m.slot * p.slot AS r
                FROM utc_slots m
-               JOIN utc_slots p ON m.slot && p.slot
-               WHERE m.user_id = %(uid)s AND p.user_id = %(pid)s
+               JOIN shifted p ON m.slot && p.slot
+               WHERE m.user_id = %(uid)s
            )
            SELECT to_char(lower(r) AT TIME ZONE %(utz)s, 'Dy HH24:MI') || ' - ' ||
                   to_char(upper(r) AT TIME ZONE %(utz)s, 'HH24:MI')      AS my_time,
