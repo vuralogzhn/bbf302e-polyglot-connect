@@ -1,37 +1,28 @@
--- Owner: Ali Alp Gözüküçük | Tables: Reviews, Reports 
+-- Owner: Ali Alp Gözüküçük
 CREATE TABLE Reviews (
-    review_id INT NOT NULL GENERATED ALWAYS AS IDENTITY,
-    session_id INT NOT NULL ON DELETE RESTRICT,
-    reviewer_id INT NOT NULL ON DELETE RESTRICT,
-    reviewee_id INT NOT NULL ON DELETE RESTRICT,
-    ratig SMALLINT NOT NULL CHECK (rating >= 1 AND rating <= 5),
-    comment TEXT,
-    created_at DATETIME NOT NULL  DEFAULT CURRENT_TIMESTAMP,
-
-    PRIMARY KEY (review_id),
-    FOREIGN KEY (session_id) REFERENCES Sessions(session_id),
-    FOREIGN KEY (reviewer_id) REFERENCES Users(user_id),
-    FOREIGN KEY (reviewer_id) REFERENCES Users(user_id)
-
+    review_id    INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    session_id   INTEGER     NOT NULL REFERENCES Sessions(session_id) ON DELETE RESTRICT,
+    reviewer_id  INTEGER     NOT NULL REFERENCES Users(user_id) ON DELETE RESTRICT,
+    reviewee_id  INTEGER     NOT NULL REFERENCES Users(user_id) ON DELETE RESTRICT,
+    rating       SMALLINT    NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment      TEXT,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (session_id, reviewer_id),
     CHECK (reviewer_id <> reviewee_id)
-)
-
+);
 
 CREATE TABLE Reports (
-    report_id INT NOT NULL GENERATED ALWAYS AS IDENTITY,
-    reporter_id INT NOT NULL ON DELETE RESTRICT,
-    reported_id INT NOT NULL ON DELETE RESTRICT,
-    reason TEXT NOT NULL CHECK (TRIM(body) <> ''),
-    status TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('Open', 'Under Review', 'Resolved', 'Dismissed')),
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    
-    PRIMARY KEY (report_id),
-    FOREIGN KEY (reporter_id) REFERENCES Users(user_id),
-    FOREIGN KEY (reported_id) REFERENCES Users(user_id),
-
+    report_id    INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    reporter_id  INTEGER     NOT NULL REFERENCES Users(user_id) ON DELETE RESTRICT,
+    reported_id  INTEGER     NOT NULL REFERENCES Users(user_id) ON DELETE RESTRICT,
+    reason       TEXT        NOT NULL CHECK (TRIM(reason) <> ''),
+    status       VARCHAR(20) NOT NULL DEFAULT 'Open'
+                 CHECK (status IN ('Open', 'Under Review', 'Resolved', 'Dismissed')),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CHECK (reporter_id <> reported_id)
-)
+);
+
+
 
 CREATE OR REPLACE FUNCTION review_valid() RETURNS TRIGGER AS $$
 DECLARE s Sessions%ROWTYPE;
@@ -49,3 +40,6 @@ END; $$ LANGUAGE plpgsql;
 
 CREATE TRIGGER trg_review_valid BEFORE INSERT ON Reviews
 FOR EACH ROW EXECUTE FUNCTION review_valid();
+
+CREATE INDEX idx_reviews_reviewee ON Reviews(reviewee_id);
+CREATE INDEX idx_reports_reported ON Reports(reported_id);
