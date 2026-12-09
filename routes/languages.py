@@ -2,9 +2,7 @@
 
 Raw, parameterized SQL only, executed through db.query() / db.execute().
 
-Register in app.py (two lines, e.g. after app.teardown_appcontext(...)):
-    from routes.languages import languages_bp
-    app.register_blueprint(languages_bp)
+
 """
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from psycopg import errors
