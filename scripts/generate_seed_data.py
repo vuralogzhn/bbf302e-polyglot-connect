@@ -68,6 +68,8 @@ ZONES_BY_LANG = {  # short list of IANA zones; users usually live where their na
     "nl": ["Europe/Amsterdam"], "sv": ["Europe/Stockholm"], "pl": ["Europe/Warsaw"],
     "el": ["Europe/Athens"], "fa": ["Asia/Tehran"], "uk": ["Europe/Kyiv"], "he": ["Asia/Jerusalem"],
 }
+# Session statuses that allow messaging between the two participants (new rule)
+MESSAGE_STATUSES = ("Accepted", "Completed")
 LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"]
 DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
@@ -393,17 +395,14 @@ def gen_sessions(pairs, users, avail, rng, target, id_start):
     return sessions
 
 
-def gen_messages(sessions, matches, users, rng, target):
-    """Only between users with a contact basis: a Pending/Accepted/Completed session or a
-    recommendation that is not Dismissed or Expired (both users active)."""
+def gen_messages(sessions, users, rng, target):
+    """Only between users who share an Accepted or Completed session (both users active).
+    Pending / Declined / Cancelled / Expired sessions and partner recommendations give NO right to message."""
     info = {u["id"]: u for u in users}
     sources = []
     for s in sessions:
-        if s["status"] in ("Pending", "Accepted", "Completed") and info[s["sender"]]["active"] and info[s["receiver"]]["active"]:
+        if s["status"] in MESSAGE_STATUSES and info[s["sender"]]["active"] and info[s["receiver"]]["active"]:
             sources.append({"a": s["sender"], "b": s["receiver"], "base": s["created"], "day": s["day"], "session": s})
-    for m in matches:
-        if m["status"] in ("Recommended", "Viewed", "Saved") and info[m["user"]]["active"] and info[m["partner"]]["active"]:
-            sources.append({"a": m["user"], "b": m["partner"], "base": m["created"], "day": rng.randint(1, 7), "session": None})
     rng.shuffle(sources)
     messages, seen = [], set()
     for src in sources:
@@ -418,7 +417,7 @@ def gen_messages(sessions, matches, users, rng, target):
         ctx = {"day": DAY_NAMES[src["day"] - 1], "name": ub["first"],
                "their": LANG_NAME[ub["natives"][0]], "mine": LANG_NAME[ua["targets"][0][0]],
                "a": LANG_NAME[ua["targets"][0][0]], "b": LANG_NAME[ub["targets"][0][0]]}
-        n_msgs = rng.randint(2, 8)
+        n_msgs = rng.randint(3, 10)      # fewer pairs qualify now, so longer threads keep the plan of ~3000 messages
         t, sender, receiver = src["base"], a, bb
         for i in range(n_msgs):
             t = t + timedelta(minutes=rng.randint(3, 480))
@@ -565,12 +564,11 @@ def validate(users, avail, pairs, matches, sessions, messages, notes, reviews, r
         check(s["created"] <= s["start"], f"session {s['id']}: created before start")
         check(s["created"] >= max(uid[a]["created"], uid[bb]["created"]), f"session {s['id']}: created after both users")
         check(s["timezone"] in (uid[a]["timezone"], uid[bb]["timezone"]), f"session {s['id']}: timezone of a participant")
-    basis = {frozenset((s["sender"], s["receiver"])) for s in sessions if s["status"] in ("Pending", "Accepted", "Completed")} | \
-            {frozenset((m["user"], m["partner"])) for m in matches if m["status"] in ("Recommended", "Viewed", "Saved")}
+    basis = {frozenset((s["sender"], s["receiver"])) for s in sessions if s["status"] in MESSAGE_STATUSES}
     last = {}
     for m in messages:
         check(m["sender"] != m["receiver"] and m["content"].strip(), "message: sender <> receiver, non-empty")
-        check(m["pair"] in basis, "message: contact basis (session Pending/Accepted/Completed or live recommendation)")
+        check(m["pair"] in basis, "message: pair needs an Accepted or Completed session")
         check(m["pair"] not in last or m["sent_at"] > last[m["pair"]], "message: timestamps increase")
         last[m["pair"]] = m["sent_at"]
         check(m["sent_at"] <= REF, "message: not in the future")
@@ -647,7 +645,7 @@ def main():
     n_active = sum(u["active"] for u in users)
     matches = gen_matches(pairs, users, rng, math.ceil(1.6 * plan["Partner_Matches"] / n_active), plan["Partner_Matches"])
     sessions = gen_sessions(pairs, users, avail, rng, plan["Sessions"], 1)
-    messages = gen_messages(sessions, matches, users, rng, plan["Messages"])
+    messages = gen_messages(sessions, users, rng, plan["Messages"])
     notes = gen_notes(sessions, rng, plan["Session_Notes"])
     reviews = gen_reviews(sessions, rng, plan["Reviews"])
     reports = gen_reports(sessions, users, rng, plan["Reports"])
@@ -700,7 +698,7 @@ def main():
        insert_block("Partner_Matches", ["user_id", "partner_user_id", "compatibility_score", "status", "created_at",
                                         "updated_at"], pm_rows))
 
-    wr("08_messages.sql", "Messages: only between users with a contact basis",
+    wr("08_messages.sql", "Messages: only between users who have an Accepted or Completed session",
        insert_block("Messages", ["sender_id", "receiver_id", "content", "sent_at"],
                     [[str(m["sender"]), str(m["receiver"]), q(m["content"]), ts(m["sent_at"])] for m in messages]))
 
