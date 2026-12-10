@@ -9,5 +9,10 @@
   <li><a href="{{ url_for('languages.list_languages') }}">Languages (admin, FR-02)</a></li>
   <li><a href="{{ url_for('languages.user_languages', user_id=2) }}">Languages of user 2 (FR-03)</a></li>
   <li><a href="{{ url_for('languages.search_users') }}">Find users by languages (CQ-02)</a></li>
+  <li><a href="{{ url_for('users.register') }}">Register new user (FR-01)</a></li>
+  <li><a href="{{ url_for('users.login') }}">Login (FR-01)</a></li>
+  <li><a href="{{ url_for('users.user_profile', user_id=2) }}">Profile of user 2 (FR-01)</a></li>
+  <li><a href="{{ url_for('sessions.user_sessions', user_id=2) }}">Sessions of user 2 (FR-05)</a></li>
+  <li><a href="{{ url_for('users.admin_users') }}">Admin user management &amp; report stats (FR-10, CQ-01)</a></li>
 </ul>
 {% endblock %}

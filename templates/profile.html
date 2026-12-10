@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Profile: {{ user.full_name }} - PolyGlot Connect{% endblock %}
+{% block content %}
+<h1>User Profile: {{ user.full_name }} (@{{ user.username }})</h1>
+<p class="muted">
+  Role: <strong>{{ user.role_name }}</strong> |
+  Status: <strong>{{ 'Active' if user.is_active else 'Inactive (Deactivated)' }}</strong> |
+  Member since: {{ user.created_at.strftime('%Y-%m-%d') if user.created_at else '-' }}
+</p>
+
+<table>
+  <tr>
+    <th>Total Sessions</th>
+    <th>Completed Sessions</th>
+    <th>Average Rating</th>
+  </tr>
+  <tr>
+    <td>{{ stats.total_sessions }}</td>
+    <td>{{ stats.completed_sessions }}</td>
+    <td>{{ stats.avg_rating if stats.avg_rating is not none else 'No reviews yet' }}</td>
+  </tr>
+</table>
+
+<p style="margin-top: 1rem;">
+  <a href="{{ url_for('sessions.user_sessions', user_id=user.user_id) }}">My Sessions (FR-05)</a> |
+  <a href="{{ url_for('users.admin_users') }}">Admin Users &amp; CQ-01</a>
+</p>
+
+<h2>Edit Profile (FR-01)</h2>
+<form method="post" action="{{ url_for('users.update_profile', user_id=user.user_id) }}">
+  <p>
+    <label>Full Name:<br>
+      <input type="text" name="full_name" value="{{ user.full_name }}" required maxlength="100">
+    </label>
+  </p>
+  <p>
+    <label>Email:<br>
+      <input type="email" name="email" value="{{ user.email }}" required maxlength="255">
+    </label>
+  </p>
+  <p>
+    <label>Time Zone (IANA):<br>
+      <select name="timezone">
+        {% for tz in timezones %}
+          <option value="{{ tz }}" {% if tz == user.timezone %}selected{% endif %}>{{ tz }}</option>
+        {% endfor %}
+        {% if user.timezone not in timezones %}
+          <option value="{{ user.timezone }}" selected>{{ user.timezone }}</option>
+        {% endif %}
+      </select>
+    </label>
+  </p>
+  <p>
+    <label>Bio:<br>
+      <textarea name="bio" rows="3" cols="50">{{ user.bio or '' }}</textarea>
+    </label>
+  </p>
+  <p>
+    <label>New Password (leave blank to keep current):<br>
+      <input type="password" name="new_password" minlength="6">
+    </label>
+  </p>
+  <button type="submit">Save Changes</button>
+</form>
+{% endblock %}

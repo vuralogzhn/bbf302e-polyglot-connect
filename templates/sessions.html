@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Sessions: {{ user.full_name }} - PolyGlot Connect{% endblock %}
+{% block content %}
+<h1>Language Exchange Sessions for {{ user.full_name }} (FR-05)</h1>
+<p class="muted">
+  Your Time Zone: <strong>{{ user.timezone }}</strong> |
+  <a href="{{ url_for('users.user_profile', user_id=user.user_id) }}">Back to Profile</a>
+</p>
+
+<h2>Request a New Session</h2>
+<form method="post" action="{{ url_for('sessions.create_session', user_id=user.user_id) }}">
+  <p>
+    <label>Partner:
+      <select name="receiver_id" required>
+        {% for p in partners %}
+          <option value="{{ p.user_id }}">{{ p.full_name }} (@{{ p.username }} - {{ p.timezone }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label style="margin-left: 1rem;">Format:
+      <select name="meeting_format">
+        {% for f in formats %}
+          <option value="{{ f }}">{{ f }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </p>
+  <p>
+    <label>Start Time:
+      <input type="datetime-local" name="scheduled_start" required>
+    </label>
+    <label style="margin-left: 1rem;">End Time:
+      <input type="datetime-local" name="scheduled_end" required>
+    </label>
+    <label style="margin-left: 1rem;">Session Time Zone:
+      <select name="timezone">
+        {% for tz in timezones %}
+          <option value="{{ tz }}" {% if tz == user.timezone %}selected{% endif %}>{{ tz }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit" style="margin-left: 1rem;">Send Request</button>
+  </p>
+</form>
+
+<form method="post" action="{{ url_for('sessions.run_expire_job') }}" style="margin-top: 1rem;">
+  <input type="hidden" name="user_id" value="{{ user.user_id }}">
+  <button type="submit">Expire Outdated Pending Requests</button>
+</form>
+
+<h2>My Sessions</h2>
+{% if sessions %}
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Direction</th>
+      <th>Partner</th>
+      <th>Format</th>
+      <th>Session Time (Agreed TZ)</th>
+      <th>Your Local Time ({{ user.timezone }})</th>
+      <th>Status</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for s in sessions %}
+    <tr>
+      <td>{{ s.session_id }}</td>
+      <td>{{ 'Sent' if s.sender_id == user.user_id else 'Received' }}</td>
+      <td>
+        {% if s.sender_id == user.user_id %}
+          {{ s.receiver_name }} (@{{ s.receiver_username }})
+        {% else %}
+          {{ s.sender_name }} (@{{ s.sender_username }})
+        {% endif %}
+      </td>
+      <td>{{ s.meeting_format }}</td>
+      <td>{{ s.local_start }} - {{ s.local_end }} ({{ s.timezone }})</td>
+      <td>{{ s.my_start }} - {{ s.my_end }}</td>
+      <td><strong>{{ s.status }}</strong></td>
+      <td>
+        {% if s.status == 'Pending' and s.receiver_id == user.user_id %}
+          <form method="post" action="{{ url_for('sessions.accept_session', user_id=user.user_id, session_id=s.session_id) }}" style="display:inline;">
+            <button type="submit">Accept</button>
+          </form>
+          <form method="post" action="{{ url_for('sessions.decline_session', user_id=user.user_id, session_id=s.session_id) }}" style="display:inline;">
+            <button type="submit">Decline</button>
+          </form>
+        {% endif %}
+
+        {% if s.status == 'Accepted' %}
+          <form method="post" action="{{ url_for('sessions.complete_session', user_id=user.user_id, session_id=s.session_id) }}" style="display:inline;">
+            <button type="submit">Mark Completed</button>
+          </form>
+        {% endif %}
+
+        {% if s.status in ('Pending', 'Accepted') %}
+          <form method="post" action="{{ url_for('sessions.cancel_session', user_id=user.user_id, session_id=s.session_id) }}" style="display:inline;">
+            <button type="submit">Cancel</button>
+          </form>
+          <details style="margin-top: .4rem;">
+            <summary class="muted">Reschedule</summary>
+            <form method="post" action="{{ url_for('sessions.reschedule_session', user_id=user.user_id, session_id=s.session_id) }}">
+              <input type="datetime-local" name="scheduled_start" required>
+              <input type="datetime-local" name="scheduled_end" required>
+              <input type="hidden" name="timezone" value="{{ s.timezone }}">
+              <button type="submit">Save</button>
+            </form>
+          </details>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No sessions yet.</p>
+{% endif %}
+{% endblock %}

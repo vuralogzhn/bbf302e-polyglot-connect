@@ -139,6 +139,11 @@ def admin_reports():
                            subtitle="FR-10" + (f" | status = {status}" if status else ""),
                            rows=rows)
 
+from routes.users import users_bp
+from routes.sessions import sessions_bp
+
+app.register_blueprint(users_bp)
+app.register_blueprint(sessions_bp)
 
 BOOKING_CONFLICT_SQL = """
 SELECT session_id, sender_id, receiver_id, scheduled_start, scheduled_end

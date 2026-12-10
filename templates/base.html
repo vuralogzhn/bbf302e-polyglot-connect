@@ -11,10 +11,33 @@
     th, td { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; }
     th { background: #f3f3f3; }
     .muted { color: #666; font-size: .9rem; }
+    .flash-error { color: crimson; }
+    .flash-ok { color: green; }
   </style>
 </head>
 <body>
-  <nav><a href="{{ url_for('index') }}">Home</a><a href="{{ url_for('db_check') }}">DB check</a></nav>
+  <nav>
+    <a href="{{ url_for('index') }}">Home</a>
+    <a href="{{ url_for('db_check') }}">DB check</a>
+    <a href="{{ url_for('users.admin_users') }}">Admin Users &amp; CQ-01</a>
+    {% if session.get('user_id') %}
+      <a href="{{ url_for('users.user_profile', user_id=session['user_id']) }}">My Profile ({{ session['username'] }})</a>
+      <a href="{{ url_for('sessions.user_sessions', user_id=session['user_id']) }}">My Sessions</a>
+      <a href="{{ url_for('users.logout') }}">Logout</a>
+    {% else %}
+      <a href="{{ url_for('users.login') }}">Login</a>
+      <a href="{{ url_for('users.register') }}">Register</a>
+    {% endif %}
+  </nav>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <ul>
+        {% for category, msg in messages %}
+          <li class="{{ 'flash-error' if category == 'error' else 'flash-ok' }}">{{ msg }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endwith %}
   {% block content %}{% endblock %}
 </body>
 </html>
