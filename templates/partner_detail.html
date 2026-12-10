@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ partner.full_name }}{% endblock %}
+{% block content %}
+<h1>{{ partner.full_name }} ({{ partner.username }})</h1>
+<p class="muted">Time zone: {{ partner.timezone }}.
+  <a href="{{ url_for('matching.partner_discovery', user_id=user.user_id) }}">Back to recommendations</a></p>
+<p>{{ partner.bio or '' }}</p>
+
+{% if match %}
+<p>Compatibility score: <strong>{{ match.compatibility_score }}</strong> &middot; Status: <strong>{{ match.status }}</strong></p>
+{% for st in ['Saved', 'Dismissed'] %}
+<form method="post" style="display:inline"
+      action="{{ url_for('matching.set_match_status', user_id=user.user_id, partner_id=partner.user_id) }}">
+  <input type="hidden" name="status" value="{{ st }}">
+  <button type="submit">{{ 'Save' if st == 'Saved' else 'Dismiss' }}</button>
+</form>
+{% endfor %}
+{% endif %}
+
+<h2>Languages</h2>
+<table>
+  <tr><th>Language</th><th>Type</th><th>Level</th></tr>
+  {% for l in languages %}
+  <tr><td>{{ l.language_name }}</td><td>{{ 'Native' if l.is_native else 'Learning' }}</td><td>{{ l.proficiency_level }}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Common weekly times</h2>
+<table>
+  <tr><th>Your time ({{ user.timezone }})</th><th>Partner's time ({{ partner.timezone }})</th><th>Minutes</th></tr>
+  {% for c in common %}
+  <tr><td>{{ c.my_time }}</td><td>{{ c.partner_time }}</td><td>{{ c.minutes }}</td></tr>
+  {% else %}
+  <tr><td colspan="3">No common time.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
