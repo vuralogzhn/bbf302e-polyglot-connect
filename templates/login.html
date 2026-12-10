@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Login - PolyGlot Connect{% endblock %}
+{% block content %}
+<h1>Log In (FR-01)</h1>
+<form method="post" action="{{ url_for('users.login') }}">
+  <p>
+    <label>Email:<br>
+      <input type="email" name="email" required placeholder="elif@polyglot.example">
+    </label>
+  </p>
+  <p>
+    <label>Password:<br>
+      <input type="password" name="password" required placeholder="demo1234">
+    </label>
+  </p>
+  <button type="submit">Log In</button>
+</form>
+<p class="muted">Demo seed password for all seeded users: <code>demo1234</code></p>
+<p>Don't have an account? <a href="{{ url_for('users.register') }}">Register</a></p>
+{% endblock %}

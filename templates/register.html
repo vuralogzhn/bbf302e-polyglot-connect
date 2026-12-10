@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Register - PolyGlot Connect{% endblock %}
+{% block content %}
+<h1>Create an Account (FR-01)</h1>
+<form method="post" action="{{ url_for('users.register') }}">
+  <p>
+    <label>Full Name:<br>
+      <input type="text" name="full_name" required maxlength="100" placeholder="Ahmet Bozbuğa">
+    </label>
+  </p>
+  <p>
+    <label>Username:<br>
+      <input type="text" name="username" required maxlength="50" placeholder="ahmet_bz">
+    </label>
+  </p>
+  <p>
+    <label>Email:<br>
+      <input type="email" name="email" required maxlength="255" placeholder="ahmet@example.com">
+    </label>
+  </p>
+  <p>
+    <label>Password (min 6 chars):<br>
+      <input type="password" name="password" required minlength="6">
+    </label>
+  </p>
+  <p>
+    <label>Time Zone (IANA):<br>
+      <select name="timezone">
+        {% for tz in timezones %}
+          <option value="{{ tz }}" {% if tz == 'Europe/Istanbul' %}selected{% endif %}>{{ tz }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  </p>
+  <p>
+    <label>Short Bio (optional):<br>
+      <textarea name="bio" rows="3" cols="45" placeholder="Native Turkish speaker learning Spanish..."></textarea>
+    </label>
+  </p>
+  <button type="submit">Register</button>
+</form>
+<p class="muted">Already have an account? <a href="{{ url_for('users.login') }}">Log in</a></p>
+{% endblock %}

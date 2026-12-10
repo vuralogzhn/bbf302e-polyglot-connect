@@ -119,6 +119,11 @@ def partner_discovery(user_id):
                            subtitle="CQ-03: complementary languages + overlapping weekly availability",
                            rows=rows)
 
+from routes.users import users_bp
+from routes.sessions import sessions_bp
+
+app.register_blueprint(users_bp)
+app.register_blueprint(sessions_bp)
 
 if __name__ == "__main__":
     app.run(debug=True)

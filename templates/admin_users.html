@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Admin: Users & Report Stats - PolyGlot Connect{% endblock %}
+{% block content %}
+<h1>Admin Panel: Users &amp; Moderation Statistics (FR-10, CQ-01)</h1>
+
+<h2>CQ-01: Report Counts by Status</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Report Status</th>
+      <th>Total Reports</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in status_counts %}
+    <tr>
+      <td>{{ row.status }}</td>
+      <td>{{ row.report_count }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h2>CQ-01: Top 5 Most Reported Users</h2>
+{% if top_reported %}
+<table>
+  <thead>
+    <tr>
+      <th>User ID</th>
+      <th>Username</th>
+      <th>Full Name</th>
+      <th>Account Status</th>
+      <th>Total Reports</th>
+      <th>Open / Under Review</th>
+      <th>Avg Rating</th>
+      <th>Reviews</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for u in top_reported %}
+    <tr>
+      <td>{{ u.user_id }}</td>
+      <td>{{ u.username }}</td>
+      <td>{{ u.full_name }}</td>
+      <td>{{ 'Active' if u.is_active else 'Inactive' }}</td>
+      <td><strong>{{ u.report_count }}</strong></td>
+      <td>{{ u.unresolved_reports }}</td>
+      <td>{{ u.avg_rating if u.avg_rating is not none else 'N/A' }}</td>
+      <td>{{ u.review_count }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No user reports found in the database.</p>
+{% endif %}
+
+<hr style="margin: 2rem 0;">
+
+<h2>Manage User Accounts (FR-01, FR-10)</h2>
+<form method="get" action="{{ url_for('users.admin_users') }}">
+  <input type="text" name="q" value="{{ search }}" placeholder="Search username, name, email...">
+  <select name="status">
+    <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All statuses</option>
+    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active only</option>
+    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive only</option>
+  </select>
+  <button type="submit">Filter</button>
+</form>
+
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Username</th>
+      <th>Full Name</th>
+      <th>Email</th>
+      <th>Time Zone</th>
+      <th>Role</th>
+      <th>Status</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for u in users %}
+    <tr>
+      <td>{{ u.user_id }}</td>
+      <td><a href="{{ url_for('users.user_profile', user_id=u.user_id) }}">{{ u.username }}</a></td>
+      <td>{{ u.full_name }}</td>
+      <td>{{ u.email }}</td>
+      <td>{{ u.timezone }}</td>
+      <td>
+        <form method="post" action="{{ url_for('users.admin_update_role', user_id=u.user_id) }}" style="display:inline;">
+          <select name="role_id" onchange="this.form.submit()">
+            {% for r in roles %}
+              <option value="{{ r.role_id }}" {% if r.role_id == u.role_id %}selected{% endif %}>{{ r.role_name }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      </td>
+      <td>{{ 'Active' if u.is_active else 'Inactive' }}</td>
+      <td>
+        <form method="post" action="{{ url_for('users.admin_toggle_active', user_id=u.user_id) }}" style="display:inline;">
+          <button type="submit">{{ 'Deactivate' if u.is_active else 'Activate' }}</button>
+        </form>
+        <form method="post" action="{{ url_for('users.admin_delete_user', user_id=u.user_id) }}" style="display:inline;"
+              onsubmit="return confirm('Delete user if no history exists, or deactivate & anonymize if history exists?');">
+          <button type="submit">Delete / Anonymize</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
