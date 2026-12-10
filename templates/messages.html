@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Messages - PolyGlot Connect{% endblock %}
+
+{% block content %}
+<style>
+  .messages-page { max-width: 900px; margin: 1.5rem auto; }
+  .messages-page .page-heading { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; }
+  .messages-page .page-heading h1 { margin-bottom: .35rem; }
+  .messages-page .muted { color: #667085; }
+  .messages-page .page-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .messages-page .action-link { display: inline-block; padding: .55rem .85rem; border: 1px solid #cbd5e1; border-radius: 8px; color: #1f2937; text-decoration: none; background: #fff; }
+  .messages-page .action-link:hover { background: #f8fafc; }
+  .messages-page .conversation-list { margin-top: 1.25rem; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #fff; }
+  .messages-page .conversation-row { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.1rem; color: inherit; text-decoration: none; border-bottom: 1px solid #edf0f4; }
+  .messages-page .conversation-row:last-child { border-bottom: 0; }
+  .messages-page .conversation-row:hover { background: #f8fafc; }
+  .messages-page .avatar { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border-radius: 50%; background: #e8eefc; color: #294b91; font-weight: 700; }
+  .messages-page .conversation-main { min-width: 0; flex: 1; }
+  .messages-page .conversation-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .messages-page .partner-name { font-weight: 650; color: #182230; }
+  .messages-page .timestamp { color: #667085; font-size: .82rem; white-space: nowrap; }
+  .messages-page .preview { margin: .3rem 0 0; color: #667085; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .messages-page .empty-state { padding: 2.5rem 1.25rem; text-align: center; }
+  .messages-page .empty-state h2 { margin-top: 0; }
+  .messages-page .status-label { display: inline-block; margin-left: .45rem; padding: .12rem .45rem; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: .72rem; font-weight: 600; }
+  @media (max-width: 600px) {
+    .messages-page .conversation-row { padding: .85rem; gap: .7rem; }
+    .messages-page .avatar { width: 38px; height: 38px; flex-basis: 38px; }
+    .messages-page .conversation-top { align-items: flex-start; flex-direction: column; gap: .15rem; }
+    .messages-page .timestamp { font-size: .75rem; }
+  }
+</style>
+
+<div class="messages-page">
+  <div class="page-heading">
+    <div>
+      <h1>Messages</h1>
+      <p class="muted">Your conversations with language-exchange partners.</p>
+    </div>
+    <div class="page-actions">
+      <a class="action-link" href="{{ url_for('messages.list_session_notes') }}">My Session Notes</a>
+      <a class="action-link" href="{{ url_for('sessions.user_sessions', user_id=current_user.user_id) }}">My Sessions</a>
+    </div>
+  </div>
+
+  {% if conversations %}
+    <div class="conversation-list" aria-label="Your conversations">
+      {% for item in conversations %}
+        <a class="conversation-row" href="{{ url_for('messages.conversation', partner_id=item.partner_id) }}" data-message-id="{{ item.message_id }}">
+          <div class="avatar" aria-hidden="true">{{ (item.partner_name or 'U')[:1]|upper }}</div>
+          <div class="conversation-main">
+            <div class="conversation-top">
+              <span class="partner-name">
+                {{ item.partner_name }}
+                {% if not item.partner_is_active %}<span class="status-label">Inactive</span>{% endif %}
+              </span>
+              <time class="timestamp" datetime="{{ item.latest_sent_at.isoformat() if item.latest_sent_at else '' }}">
+                {{ item.latest_sent_at_local.strftime('%d %b %Y, %H:%M') if item.latest_sent_at_local else '' }}
+              </time>
+            </div>
+            <p class="preview">
+              {% if item.sender_id == current_user.user_id %}You: {% endif %}{{ item.latest_message }}
+            </p>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="conversation-list empty-state">
+      <h2>No conversations yet</h2>
+      <p class="muted">Your inbox will show a partner after you exchange the first message.</p>
+      <p class="muted">Messaging is available after you have an accepted or completed session together.</p>
+      <a class="action-link" href="{{ url_for('sessions.user_sessions', user_id=current_user.user_id) }}">View My Sessions</a>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
