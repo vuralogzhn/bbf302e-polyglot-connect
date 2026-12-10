@@ -35,10 +35,18 @@ JOIN Users receiver ON s.receiver_id = receiver.user_id
 WHERE s.sender_id = 2 OR s.receiver_id = 2
 ORDER BY s.scheduled_start DESC;
 
--- 4. UPDATE: Accept a pending session request (only if not yet expired)
+-- 4. UPDATE: Accept the pending session request created above (only if not yet expired)
 UPDATE Sessions
 SET status = 'Accepted'
-WHERE session_id = 1
+WHERE session_id = (
+    SELECT session_id
+    FROM Sessions
+    WHERE sender_id = 2
+      AND receiver_id = 3
+      AND status = 'Pending'
+    ORDER BY session_id DESC
+    LIMIT 1
+)
   AND receiver_id = 3
   AND status = 'Pending'
   AND scheduled_start > CURRENT_TIMESTAMP
