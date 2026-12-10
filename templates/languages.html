@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Languages{% endblock %}
+{% block content %}
+<h1>Languages</h1>
+<p class="muted">Admin view (FR-02): add, edit, deactivate or delete supported languages.</p>
+
+{% for category, message in get_flashed_messages(with_categories=true) %}
+  <p class="muted"><strong>{{ message }}</strong></p>
+{% endfor %}
+
+<h2>Add language</h2>
+<form method="post" action="{{ url_for('languages.add_language') }}">
+  <input name="language_name" placeholder="Language name" required maxlength="50">
+  <input name="code" placeholder="ISO code (e.g. vi)" required maxlength="10">
+  <button type="submit">Add</button>
+</form>
+
+<h2>All languages</h2>
+<table>
+  <tr><th>ID</th><th>Name</th><th>Code</th><th>Active</th><th>Users</th><th>Native</th><th>Learners</th><th>Save</th><th>Delete</th></tr>
+  {% for l in languages %}
+  <tr>
+    <form method="post" action="{{ url_for('languages.update_language', language_id=l.language_id) }}">
+      <td>{{ l.language_id }}</td>
+      <td><input name="language_name" value="{{ l.language_name }}" required maxlength="50"></td>
+      <td><input name="code" value="{{ l.code }}" required maxlength="10" size="6"></td>
+      <td><input type="checkbox" name="is_active" {% if l.is_active %}checked{% endif %}></td>
+      <td>{{ l.total_users }}</td><td>{{ l.native_speakers }}</td><td>{{ l.learners }}</td>
+      <td><button type="submit">Save</button></td>
+    </form>
+    <td>
+      <form method="post" action="{{ url_for('languages.delete_language', language_id=l.language_id) }}">
+        <button type="submit">Delete</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}
