@@ -225,7 +225,7 @@ WHERE status = 'Accepted'
 """
 
 # Users have no timezone column in the implemented schema, so availability is
-# interpreted in a fixed zone (Europe/Istanbul) - document this in Section 2.4.
+# interpreted in a fixed zone (Europe/Istanbul)
 UNAVAILABLE_SQL = """
 SELECT u.user_id, u.username
 FROM Users u
