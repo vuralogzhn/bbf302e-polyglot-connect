@@ -28,6 +28,9 @@ CREATE OR REPLACE FUNCTION review_valid() RETURNS TRIGGER AS $$
 DECLARE s Sessions%ROWTYPE;
 BEGIN
     SELECT * INTO s FROM Sessions WHERE session_id = NEW.session_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Session does not exist';
+    END IF;
     IF s.status <> 'Completed' THEN
         RAISE EXCEPTION 'Session is not completed';
     END IF;
@@ -38,7 +41,7 @@ BEGIN
     RETURN NEW;
 END; $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER trg_review_valid BEFORE INSERT ON Reviews
+CREATE TRIGGER trg_review_valid BEFORE INSERT OR UPDATE ON Reviews
 FOR EACH ROW EXECUTE FUNCTION review_valid();
 
 CREATE INDEX idx_reviews_reviewee ON Reviews(reviewee_id);

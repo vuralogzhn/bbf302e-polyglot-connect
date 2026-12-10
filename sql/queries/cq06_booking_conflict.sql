@@ -13,15 +13,15 @@ WHERE status = 'Accepted'
   AND scheduled_end   > '2026-12-14 10:00+03';
 
 -- 3) participants with NO availability slot covering the time
---    (Users has no timezone column -> fixed zone Europe/Istanbul)
+--    (slots are local times in each user's own Users.timezone)
 SELECT u.user_id, u.username
 FROM Users u
 WHERE u.user_id IN (2, 4)
   AND NOT EXISTS (
       SELECT 1 FROM Availabilities av
       WHERE av.user_id = u.user_id
-        AND av.day_of_week = EXTRACT(ISODOW FROM ('2026-12-14 10:00+03'::timestamptz AT TIME ZONE 'Europe/Istanbul'))
-        AND av.start_time <= ('2026-12-14 10:00+03'::timestamptz AT TIME ZONE 'Europe/Istanbul')::time
-        AND av.end_time   >= ('2026-12-14 11:00+03'::timestamptz AT TIME ZONE 'Europe/Istanbul')::time);
+        AND av.day_of_week = EXTRACT(ISODOW FROM ('2026-12-14 10:00+03'::timestamptz AT TIME ZONE u.timezone))
+        AND av.start_time <= ('2026-12-14 10:00+03'::timestamptz AT TIME ZONE u.timezone)::time
+        AND av.end_time   >= ('2026-12-14 11:00+03'::timestamptz AT TIME ZONE u.timezone)::time);
 
 ROLLBACK;
