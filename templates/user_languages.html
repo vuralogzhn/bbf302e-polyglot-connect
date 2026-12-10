@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Languages of {{ user.full_name }}{% endblock %}
+{% block content %}
+<h1>Languages of {{ user.full_name }}</h1>
+<p class="muted">User profile (FR-03): native and learning languages with proficiency level.</p>
+
+{% for category, message in get_flashed_messages(with_categories=true) %}
+  <p class="muted"><strong>{{ message }}</strong></p>
+{% endfor %}
+
+<table>
+  <tr><th>Language</th><th>Code</th><th>Type</th><th>Level</th><th>Update</th><th>Remove</th></tr>
+  {% for m in mine %}
+  <tr>
+    <form method="post" action="{{ url_for('languages.update_user_language', user_id=user.user_id, language_id=m.language_id) }}">
+      <td>{{ m.language_name }}</td>
+      <td>{{ m.code }}</td>
+      <td>{{ 'Native' if m.is_native else 'Learning' }}</td>
+      <td>
+        <select name="proficiency_level">
+          {% for lv in levels %}<option value="{{ lv }}" {% if lv == m.proficiency_level %}selected{% endif %}>{{ lv }}</option>{% endfor %}
+        </select>
+      </td>
+      <td><button type="submit">Update</button></td>
+    </form>
+    <td>
+      <form method="post" action="{{ url_for('languages.delete_user_language', user_id=user.user_id, language_id=m.language_id) }}">
+        <button type="submit">Remove</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6">No languages added yet.</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Add a language</h2>
+<form method="post" action="{{ url_for('languages.add_user_language', user_id=user.user_id) }}">
+  <select name="language_id" required>
+    {% for a in available %}<option value="{{ a.language_id }}">{{ a.language_name }}</option>{% endfor %}
+  </select>
+  <select name="proficiency_level">
+    {% for lv in levels %}<option value="{{ lv }}">{{ lv }}</option>{% endfor %}
+  </select>
+  <button type="submit">Add</button>
+</form>
+<p class="muted">Choose "Native" for a mother tongue; any other level marks a language being learned.</p>
+{% endblock %}

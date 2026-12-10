@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Availability of {{ user.full_name }}{% endblock %}
+{% block content %}
+<h1>Weekly availability of {{ user.full_name }}</h1>
+<p class="muted">FR-04: recurring weekly slots in local time ({{ user.timezone }}).
+  <a href="{{ url_for('matching.partner_discovery', user_id=user.user_id) }}">Partner recommendations</a></p>
+
+{% for category, message in get_flashed_messages(with_categories=true) %}
+  <p class="muted"><strong>{{ message }}</strong></p>
+{% endfor %}
+
+<table>
+  <tr><th>Day</th><th>Start</th><th>End</th><th>Delete</th></tr>
+  {% for s in slots %}
+  <tr>
+    <td>{{ days[s.day_of_week] }}</td>
+    <td>{{ s.start_time }}</td>
+    <td>{{ s.end_time }}</td>
+    <td>
+      <form method="post" action="{{ url_for('matching.delete_availability', user_id=user.user_id, availability_id=s.availability_id) }}">
+        <button type="submit">Delete</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4">No slots yet.</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Add a slot</h2>
+<form method="post" action="{{ url_for('matching.add_availability', user_id=user.user_id) }}">
+  <select name="day_of_week">
+    {% for num, name in days.items() %}<option value="{{ num }}">{{ name }}</option>{% endfor %}
+  </select>
+  <input type="time" name="start_time" required>
+  <input type="time" name="end_time" required>
+  <button type="submit">Add</button>
+</form>
+<p class="muted">Overlapping slots on the same day are rejected by the database (EXCLUDE constraint).
+  A slot cannot cross midnight: enter 23:00-24:00 as 23:00-23:59 and add the rest to the next day.</p>
+{% endblock %}
