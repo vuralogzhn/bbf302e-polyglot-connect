@@ -605,4 +605,4 @@ VALUES
     (410, 107, 51, 4, 'Good session, we covered useful vocabulary.', '2026-11-24 05:46:00+00'),
     (410, 51, 107, 4, 'Good session, we covered useful vocabulary.', '2026-11-25 18:31:00+00'),
     (64, 413, 454, 3, 'Nice person, but we ran out of time.', '2026-10-31 03:31:00+00'),
-    (1036, 63, 67, 3, NULL, '2026-10-10 09:28:00+00');
+    
