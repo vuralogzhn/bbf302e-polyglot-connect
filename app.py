@@ -3,6 +3,7 @@ import os
 
 from flask import Flask, abort, render_template, request
 from routes.languages import languages_bp
+from routes.messages import messages_bp
 import psycopg
 
 import db
@@ -18,6 +19,10 @@ app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev")
 app.teardown_appcontext(db.close_db)
 
 app.register_blueprint(languages_bp)
+
+# Messages, Session_Notes and CQ-04 routes - Tahir Bora Ayhan
+app.register_blueprint(messages_bp)
+
 TABLES = ["Roles", "Users", "Languages", "User_Languages", "Availabilities",
           "Sessions", "Messages", "Session_Notes", "Reviews", "Reports",
           "Partner_Matches"]
