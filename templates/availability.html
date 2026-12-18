@@ -10,12 +10,22 @@
 {% endfor %}
 
 <table>
-  <tr><th>Day</th><th>Start</th><th>End</th><th>Delete</th></tr>
+  <tr><th>Day</th><th>Start</th><th>End</th><th>Change</th><th>Delete</th></tr>
   {% for s in slots %}
   <tr>
     <td>{{ days[s.day_of_week] }}</td>
     <td>{{ s.start_time }}</td>
     <td>{{ s.end_time }}</td>
+    <td>
+      <form method="post" action="{{ url_for('matching.update_availability', user_id=user.user_id, availability_id=s.availability_id) }}">
+        <select name="day_of_week">
+          {% for num, name in days.items() %}<option value="{{ num }}" {% if num == s.day_of_week %}selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+        <input type="time" name="start_time" value="{{ s.start_time }}" required>
+        <input type="time" name="end_time" value="{{ s.end_time }}" required>
+        <button type="submit">Save</button>
+      </form>
+    </td>
     <td>
       <form method="post" action="{{ url_for('matching.delete_availability', user_id=user.user_id, availability_id=s.availability_id) }}">
         <button type="submit">Delete</button>
@@ -23,7 +33,7 @@
     </td>
   </tr>
   {% else %}
-  <tr><td colspan="4">No slots yet.</td></tr>
+  <tr><td colspan="5">No slots yet.</td></tr>
   {% endfor %}
 </table>
 

@@ -2,7 +2,7 @@
 
 Raw, parameterized SQL only, executed through db.query() / db.execute().
 """
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from psycopg import errors
 
 import db
@@ -130,6 +130,22 @@ def friendly_error(exc):
     return None
 
 
+@matching_bp.before_request
+def require_owner():
+    """Every page of this blueprint belongs to one user (user_id in the URL).
+    Not logged in -> login page. Logged in as somebody else -> 403 Forbidden."""
+    owner_id = (request.view_args or {}).get("user_id")
+    if owner_id is None:
+        return None
+    current_id = session.get("user_id")
+    if current_id is None:
+        flash("Please log in to see this page.", "error")
+        return redirect(url_for("users.login"))
+    if current_id != owner_id:
+        abort(403)
+    return None
+
+
 def refresh_matches(user_id):
     """Re-run CQ-03 for the user and store the result (called after slot changes)."""
     db.execute(REFRESH_MATCHES_SQL, {"me": user_id})
@@ -161,8 +177,8 @@ def add_availability(user_id):
                RETURNING availability_id""",
             {"uid": user_id,
              "day": request.form.get("day_of_week", type=int),
-             "start": request.form.get("start_time"),
-             "end": request.form.get("end_time")},
+             "start": request.form.get("start_time") or None,
+             "end": request.form.get("end_time") or None},
         )
         refresh_matches(user_id)
         flash("Slot added. Partner recommendations were updated.", "ok")
@@ -171,6 +187,35 @@ def add_availability(user_id):
         if message is None:
             raise
         flash(message, "error")
+    return redirect(url_for("matching.user_availability", user_id=user_id))
+
+
+@matching_bp.route("/users/<int:user_id>/availability/<int:availability_id>/update",
+                   methods=["POST"])
+def update_availability(user_id, availability_id):
+    # user_id in the WHERE clause: a user can only change his/her own slot.
+    # The CHECK and EXCLUDE constraints are checked again for the new values.
+    try:
+        rows = db.execute(
+            """UPDATE Availabilities
+               SET day_of_week = %(day)s, start_time = %(start)s, end_time = %(end)s
+               WHERE availability_id = %(aid)s AND user_id = %(uid)s
+               RETURNING availability_id""",
+            {"aid": availability_id, "uid": user_id,
+             "day": request.form.get("day_of_week", type=int),
+             "start": request.form.get("start_time") or None,
+             "end": request.form.get("end_time") or None},
+        )
+    except Exception as e:
+        message = friendly_error(e)
+        if message is None:
+            raise
+        flash(message, "error")
+        return redirect(url_for("matching.user_availability", user_id=user_id))
+    if not rows:
+        abort(404)
+    refresh_matches(user_id)
+    flash("Slot updated. Partner recommendations were updated.", "ok")
     return redirect(url_for("matching.user_availability", user_id=user_id))
 
 
