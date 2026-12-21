@@ -1,9 +1,10 @@
 """Reviews and Reports routes - Ali Alp Gözüküçük (FR-05, FR-08, FR-09, FR-10, CQ-05, CQ-06).
 
 Raw, parameterized SQL only, executed through db.query() / db.execute().
+Review submission is tied to the logged-in participant and a completed session.
 """
 import psycopg
-from flask import Blueprint, abort, render_template, request
+from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
 import db
 
@@ -45,6 +46,14 @@ WHERE u.user_id IN (%(a)s, %(b)s)
         AND av.end_time   >= (%(end)s::timestamptz   AT TIME ZONE u.timezone)::time)
 """
 
+RATING_OPTIONS = [
+    (5, "Excellent"),
+    (4, "Very good"),
+    (3, "Good"),
+    (2, "Fair"),
+    (1, "Needs improvement"),
+]
+
 
 def get_user_or_404(user_id):
     rows = db.query("SELECT user_id, username, full_name FROM Users WHERE user_id = %s", (user_id,))
@@ -53,14 +62,121 @@ def get_user_or_404(user_id):
     return rows[0]
 
 
+def get_review_session_or_404(session_id, reviewer_id):
+    """Return a session only when the logged-in reviewer is one of its participants."""
+    rows = db.query(
+        """
+        SELECT s.session_id, s.sender_id, s.receiver_id, s.status,
+               s.meeting_format, s.timezone,
+               partner.user_id AS reviewee_id,
+               partner.username AS reviewee_username,
+               partner.full_name AS reviewee_name,
+               to_char(s.scheduled_start AT TIME ZONE s.timezone, 'YYYY-MM-DD HH24:MI') AS local_start,
+               to_char(s.scheduled_end AT TIME ZONE s.timezone, 'YYYY-MM-DD HH24:MI') AS local_end
+        FROM Sessions s
+        JOIN Users partner
+          ON partner.user_id = CASE
+              WHEN s.sender_id = %(reviewer_id)s THEN s.receiver_id
+              ELSE s.sender_id
+          END
+        WHERE s.session_id = %(session_id)s
+          AND (%(reviewer_id)s = s.sender_id OR %(reviewer_id)s = s.receiver_id)
+        """,
+        {"session_id": session_id, "reviewer_id": reviewer_id},
+    )
+    if not rows:
+        # Do not reveal session details to a non-participant.
+        abort(404)
+    return rows[0]
+
+
+def render_review_form(session_record, reviewer_id, existing_review=None,
+                       form_rating=None, form_comment=None, status=200):
+    return render_template(
+        "review_form.html",
+        session_record=session_record,
+        reviewer_id=reviewer_id,
+        existing_review=existing_review,
+        rating_options=RATING_OPTIONS,
+        form_rating=form_rating,
+        form_comment=form_comment,
+    ), status
+
+
 # ----------------------------------------------------------- FR-08: Reviews
+@reviews_bp.route("/sessions/<int:session_id>/review", methods=["GET", "POST"])
+def submit_review(session_id):
+    """Create or update the logged-in participant's review of the other participant."""
+    reviewer_id = session.get("user_id")
+    if reviewer_id is None:
+        flash("Please log in before submitting a review.", "error")
+        return redirect(url_for("users.login"))
+
+    session_record = get_review_session_or_404(session_id, reviewer_id)
+    if session_record["status"] != "Completed":
+        flash("Only completed sessions can be reviewed.", "error")
+        return redirect(url_for("sessions.user_sessions", user_id=reviewer_id))
+
+    existing_rows = db.query(
+        """
+        SELECT review_id, rating, comment, created_at
+        FROM Reviews
+        WHERE session_id = %s AND reviewer_id = %s
+        """,
+        (session_id, reviewer_id),
+    )
+    existing_review = existing_rows[0] if existing_rows else None
+
+    if request.method == "GET":
+        return render_review_form(session_record, reviewer_id, existing_review)
+
+    rating_raw = request.form.get("rating", "").strip()
+    comment = request.form.get("comment", "").strip() or None
+    try:
+        rating = int(rating_raw)
+    except (TypeError, ValueError):
+        rating = None
+
+    if rating not in (1, 2, 3, 4, 5):
+        flash("Please choose a rating from 1 to 5.", "error")
+        return render_review_form(
+            session_record, reviewer_id, existing_review,
+            form_rating=rating_raw, form_comment=comment or "", status=400,
+        )
+
+    # The UNIQUE(session_id, reviewer_id) constraint permits one review per participant.
+    # ON CONFLICT updates only that reviewer's own existing review; the database trigger
+    # review_valid() independently verifies completion and both session participants.
+    db.execute(
+        """
+        INSERT INTO Reviews (session_id, reviewer_id, reviewee_id, rating, comment)
+        VALUES (%(session_id)s, %(reviewer_id)s, %(reviewee_id)s, %(rating)s, %(comment)s)
+        ON CONFLICT (session_id, reviewer_id)
+        DO UPDATE SET
+            rating = EXCLUDED.rating,
+            comment = EXCLUDED.comment
+        RETURNING review_id
+        """,
+        {
+            "session_id": session_id,
+            "reviewer_id": reviewer_id,
+            "reviewee_id": session_record["reviewee_id"],
+            "rating": rating,
+            "comment": comment,
+        },
+    )
+
+    flash(f"Your review for {session_record['reviewee_name']} has been saved.", "ok")
+    return redirect(url_for("reviews.user_reviews", user_id=session_record["reviewee_id"]))
+
+
 @reviews_bp.route("/users/<int:user_id>/reviews")
 def user_reviews(user_id):
     """Reviews received by a user + their average."""
     user = get_user_or_404(user_id)
     rows = db.query(
         """
-        SELECT r.review_id, r.session_id, u.username AS reviewer,
+        SELECT r.review_id, r.session_id, r.reviewer_id, u.username AS reviewer,
                r.rating, r.comment, r.created_at
         FROM Reviews r
         JOIN Users u ON u.user_id = r.reviewer_id
@@ -73,9 +189,14 @@ def user_reviews(user_id):
         "SELECT ROUND(AVG(rating), 2) AS avg_rating, COUNT(*) AS n FROM Reviews WHERE reviewee_id = %s",
         (user_id,),
     )[0]
-    return render_template("table.html", title=f"Reviews of {user['full_name']}",
-                           subtitle=f"FR-08 | average {summary['avg_rating']} from {summary['n']} review(s)",
-                           rows=rows)
+    return render_template(
+        "table.html",
+        title=f"Reviews of {user['full_name']}",
+        subtitle=f"FR-08 | average {summary['avg_rating']} from {summary['n']} review(s)",
+        rows=rows,
+        current_user_id=session.get("user_id"),
+        show_review_edit=bool(session.get("user_id")),
+    )
 
 
 @reviews_bp.route("/reviews/top")
@@ -88,45 +209,167 @@ def top_rated():
 
 
 # ----------------------------------------------------------- FR-09 / FR-10: Reports
+REPORT_STATUSES = ("Open", "Under Review", "Resolved", "Dismissed")
+MAX_REPORT_REASON_LENGTH = 3000
+
+
+def require_admin():
+    """Require an authenticated Admin account for moderation pages/actions."""
+    if session.get("user_id") is None or session.get("role") != "Admin":
+        abort(403)
+
+
+@reviews_bp.route("/users/<int:reported_id>/report", methods=["GET", "POST"])
+def submit_report(reported_id):
+    """Let a signed-in user submit a report about another active account (FR-09)."""
+    reporter_id = session.get("user_id")
+    if reporter_id is None:
+        flash("Please log in before submitting a report.", "error")
+        return redirect(url_for("users.login"))
+
+    if reporter_id == reported_id:
+        abort(400, "You cannot report your own account.")
+
+    reported_rows = db.query(
+        """SELECT user_id, username, full_name, is_active
+           FROM Users
+           WHERE user_id = %s""",
+        (reported_id,),
+    )
+    if not reported_rows or not reported_rows[0]["is_active"]:
+        flash(
+            "This account is no longer active, so a new report cannot be submitted for it.",
+            "error",
+        )
+        return redirect(url_for("reviews.my_reports", user_id=reporter_id))
+    reported_user = reported_rows[0]
+
+    if request.method == "GET":
+        return render_template(
+            "report_form.html",
+            reported_user=reported_user,
+            reason=request.args.get("reason", ""),
+            max_reason_length=MAX_REPORT_REASON_LENGTH,
+        )
+
+    reason = request.form.get("reason", "").strip()
+    if not reason:
+        flash("Please explain why you are reporting this account.", "error")
+        return render_template(
+            "report_form.html",
+            reported_user=reported_user,
+            reason=reason,
+            max_reason_length=MAX_REPORT_REASON_LENGTH,
+        ), 400
+    if len(reason) > MAX_REPORT_REASON_LENGTH:
+        flash(f"Your report must be {MAX_REPORT_REASON_LENGTH:,} characters or fewer.", "error")
+        return render_template(
+            "report_form.html",
+            reported_user=reported_user,
+            reason=reason[:MAX_REPORT_REASON_LENGTH],
+            max_reason_length=MAX_REPORT_REASON_LENGTH,
+        ), 400
+
+    db.execute(
+        """INSERT INTO Reports (reporter_id, reported_id, reason)
+           VALUES (%(reporter_id)s, %(reported_id)s, %(reason)s)
+           RETURNING report_id""",
+        {"reporter_id": reporter_id, "reported_id": reported_id, "reason": reason},
+    )
+    flash("Your report has been submitted. Thank you for helping keep the community safe.", "ok")
+    return redirect(url_for("reviews.my_reports", user_id=reporter_id))
+
+
 @reviews_bp.route("/users/<int:user_id>/reports")
 def my_reports(user_id):
-    """Reports filed by a user (FR-09)."""
+    """Show only the signed-in user's submitted reports (FR-09)."""
+    current_user_id = session.get("user_id")
+    if current_user_id is None:
+        flash("Please log in to view your reports.", "error")
+        return redirect(url_for("users.login"))
+    if current_user_id != user_id:
+        abort(403)
+
     user = get_user_or_404(user_id)
     rows = db.query(
-        """
-        SELECT r.report_id, u.username AS reported_user, r.reason, r.status, r.created_at
-        FROM Reports r
-        JOIN Users u ON u.user_id = r.reported_id
-        WHERE r.reporter_id = %s
-        ORDER BY r.created_at DESC
-        """,
-        (user_id,),
+        """SELECT r.report_id, u.full_name AS reported_name,
+                  u.username AS reported_username, r.reason, r.status, r.created_at
+           FROM Reports r
+           JOIN Users u ON u.user_id = r.reported_id
+           WHERE r.reporter_id = %s
+           ORDER BY r.created_at DESC, r.report_id DESC""",
+        (current_user_id,),
     )
-    return render_template("table.html", title=f"Reports filed by {user['full_name']}",
-                           subtitle="FR-09", rows=rows)
+    return render_template("my_reports.html", user=user, reports=rows)
 
 
-# TODO (Milestone 4): restrict to Admin once login/roles are integrated.
 @reviews_bp.route("/admin/reports")
 def admin_reports():
-    """All reports with reporter/reported names (FR-10). Optional ?status=Open"""
-    status = request.args.get("status")
-    rows = db.query(
-        """
-        SELECT r.report_id, rp.username AS reporter, rd.username AS reported,
-               r.reason, r.status, r.created_at
-        FROM Reports r
-        JOIN Users rp ON rp.user_id = r.reporter_id
-        JOIN Users rd ON rd.user_id = r.reported_id
-        WHERE (%(s)s::text IS NULL OR r.status = %(s)s)
-        ORDER BY r.created_at DESC
-        LIMIT 200
-        """,
-        {"s": status},
+    """Admin report queue with CQ-01 status totals and optional status filtering."""
+    require_admin()
+    status = request.args.get("status", "").strip()
+    if status and status not in REPORT_STATUSES:
+        abort(400, "Invalid report status.")
+
+    stats = db.query(
+        """SELECT s.status, COUNT(r.report_id) AS report_count
+           FROM (VALUES ('Open'), ('Under Review'), ('Resolved'), ('Dismissed')) AS s(status)
+           LEFT JOIN Reports r ON r.status = s.status
+           GROUP BY s.status
+           ORDER BY CASE s.status
+             WHEN 'Open' THEN 1 WHEN 'Under Review' THEN 2
+             WHEN 'Resolved' THEN 3 ELSE 4 END"""
     )
-    return render_template("table.html", title="All reports (admin)",
-                           subtitle="FR-10" + (f" | status = {status}" if status else ""),
-                           rows=rows)
+    reports = db.query(
+        """SELECT r.report_id,
+                  rp.user_id AS reporter_id, rp.full_name AS reporter_name,
+                  rp.username AS reporter_username,
+                  rd.user_id AS reported_id, rd.full_name AS reported_name,
+                  rd.username AS reported_username,
+                  r.reason, r.status, r.created_at
+           FROM Reports r
+           JOIN Users rp ON rp.user_id = r.reporter_id
+           JOIN Users rd ON rd.user_id = r.reported_id
+           WHERE (%(status)s = '' OR r.status = %(status)s)
+           ORDER BY CASE r.status
+                      WHEN 'Open' THEN 1 WHEN 'Under Review' THEN 2
+                      WHEN 'Resolved' THEN 3 ELSE 4 END,
+                    r.created_at DESC, r.report_id DESC
+           LIMIT 250""",
+        {"status": status},
+    )
+    return render_template(
+        "admin_reports.html",
+        reports=reports,
+        stats=stats,
+        selected_status=status,
+        report_statuses=REPORT_STATUSES,
+    )
+
+
+@reviews_bp.route("/admin/reports/<int:report_id>/status", methods=["POST"])
+def admin_update_report_status(report_id):
+    """Update a report's moderation status (FR-10)."""
+    require_admin()
+    new_status = request.form.get("status", "").strip()
+    if new_status not in REPORT_STATUSES:
+        abort(400, "Invalid report status.")
+
+    rows = db.execute(
+        """UPDATE Reports
+           SET status = %s
+           WHERE report_id = %s
+           RETURNING report_id""",
+        (new_status, report_id),
+    )
+    if not rows:
+        abort(404)
+    flash(f"Report #{report_id} moved to {new_status}.", "ok")
+
+    filter_status = request.form.get("filter_status", "").strip()
+    if filter_status not in REPORT_STATUSES:
+        filter_status = ""
+    return redirect(url_for("reviews.admin_reports", status=filter_status))
 
 
 # ----------------------------------------------------------- FR-05: CQ-06
