@@ -4,13 +4,24 @@ Raw, parameterized SQL only, executed through db.query() / db.execute().
 
 
 """
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from psycopg import errors
 
 import db
 
 languages_bp = Blueprint("languages", __name__)
 
+@languages_bp.before_request
+def require_owner():
+    owner_id = (request.view_args or {}).get("user_id")
+    if owner_id is None:
+        return None
+    if session.get("user_id") is None:
+        flash("Please log in to see this page.", "error")
+        return redirect(url_for("users.login"))
+    if session.get("user_id") != owner_id:
+        abort(403)
+    return None
 LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2", "Native"]
 
 DB_ERRORS = (
@@ -30,6 +41,12 @@ def friendly_error(exc):
     return None
 
 
+def require_admin():
+    """Only Admin accounts can manage the supported language catalogue."""
+    if session.get("user_id") is None or session.get("role") != "Admin":
+        abort(403)
+
+
 def get_user_or_404(user_id):
     rows = db.query("SELECT user_id, username, full_name FROM Users WHERE user_id = %s", (user_id,))
     if not rows:
@@ -38,9 +55,10 @@ def get_user_or_404(user_id):
 
 
 # ----------------------------------------------------------- FR-02: Languages (admin)
-# TODO (Milestone 4): restrict to Admin once login/roles are integrated.
+# FR-02: language catalogue management is restricted to Admin accounts.
 @languages_bp.route("/languages")
 def list_languages():
+    require_admin()
     languages = db.query(
         """
         SELECT l.language_id, l.language_name, l.code, l.is_active,
@@ -58,6 +76,7 @@ def list_languages():
 
 @languages_bp.route("/languages/add", methods=["POST"])
 def add_language():
+    require_admin()
     name = request.form.get("language_name", "").strip()
     code = request.form.get("code", "").strip().lower()
     if not name or not code:
@@ -81,6 +100,7 @@ def add_language():
 
 @languages_bp.route("/languages/<int:language_id>/update", methods=["POST"])
 def update_language(language_id):
+    require_admin()
     name = request.form.get("language_name", "").strip()
     code = request.form.get("code", "").strip().lower()
     active = request.form.get("is_active") == "on"
@@ -105,6 +125,7 @@ def update_language(language_id):
 
 @languages_bp.route("/languages/<int:language_id>/delete", methods=["POST"])
 def delete_language(language_id):
+    require_admin()
     """Delete an unused language; deactivate it if users still refer to it
     (ON DELETE RESTRICT protects used languages)."""
     deleted = db.execute(
@@ -235,6 +256,8 @@ FROM Users u
 JOIN User_Languages ul ON ul.user_id = u.user_id
 JOIN Languages l       ON l.language_id = ul.language_id
 WHERE u.is_active = TRUE
+  AND u.user_id IS DISTINCT FROM %(me)s
+  AND u.user_id IS DISTINCT FROM %(path_user)s
   AND NOT EXISTS (
         SELECT 1
         FROM wanted w
@@ -261,7 +284,13 @@ def search_users():
     if native or learning:
         results = db.query(
             CQ02_SQL,
-            {"ids": native + learning, "flags": [True] * len(native) + [False] * len(learning)},
+            {
+                "ids": native + learning,
+                "flags": [True] * len(native) + [False] * len(learning),
+                "me": session.get("user_id"),
+                "path_user": session.get("user_id"),
+            },
         )
     return render_template("search_users.html", languages=languages, results=results,
-                           native=native, learning=learning)
+                           native=native, learning=learning,
+                           current_user_id=session.get("user_id"))
