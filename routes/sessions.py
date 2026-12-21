@@ -2,12 +2,27 @@
 
 Raw, parameterized SQL only, executed through db.query() / db.execute().
 """
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from psycopg import errors
 
 import db
+from routes.languages import CQ02_SQL
 
 sessions_bp = Blueprint("sessions", __name__)
+
+
+@sessions_bp.before_request
+def require_owner():
+    owner_id = (request.view_args or {}).get("user_id")
+    if owner_id is None:
+        return None
+    if session.get("user_id") is None:
+        flash("Please log in to see this page.", "error")
+        return redirect(url_for("users.login"))
+    if session.get("user_id") != owner_id:
+        abort(403)
+    return None
+
 
 FORMATS = ["Video", "Voice", "Text", "In-person"]
 
@@ -59,6 +74,55 @@ def get_user_or_404(user_id):
     return rows[0]
 
 
+def get_suggested_users(user_id, native, learning):
+    """Re-run the user's CQ-02 language search and exclude the current user."""
+    if not native and not learning:
+        return []
+
+    return db.query(
+        CQ02_SQL,
+        {
+            "ids": native + learning,
+            "flags": [True] * len(native) + [False] * len(learning),
+            "me": session.get("user_id", user_id),
+            "path_user": user_id,
+        },
+    )
+
+
+def arrange_redirect(user_id, native, learning, partner_id=None, single_partner_mode=False):
+    """Return to Arrange Session without losing the current search or selection."""
+    return redirect(url_for(
+        "sessions.arrange_session",
+        user_id=user_id,
+        native=native,
+        learning=learning,
+        partner_id=partner_id,
+        single_partner=1 if single_partner_mode else None,
+    ))
+
+
+def get_single_suggested_user(partner_id, current_user_id):
+    """Load one active partner for the single-person Arrange Session flow."""
+    rows = db.query(
+        """SELECT u.user_id, u.username, u.full_name,
+                  COALESCE(
+                      STRING_AGG(l.language_name || ' (' || ul.proficiency_level || ')', ', '
+                                 ORDER BY ul.is_native DESC, l.language_name),
+                      'No language information added'
+                  ) AS user_languages
+           FROM Users u
+           LEFT JOIN User_Languages ul ON ul.user_id = u.user_id
+           LEFT JOIN Languages l ON l.language_id = ul.language_id
+           WHERE u.user_id = %s
+             AND u.is_active = TRUE
+             AND u.user_id <> %s
+           GROUP BY u.user_id, u.username, u.full_name""",
+        (partner_id, current_user_id),
+    )
+    return rows
+
+
 def expire_outdated_pending():
     """Set status = 'Expired' for Pending sessions whose scheduled_start has passed."""
     rows = db.execute(EXPIRE_OUTDATED_SQL)
@@ -77,9 +141,11 @@ def user_sessions(user_id):
         """SELECT s.session_id,
                   s.sender_id,
                   CASE WHEN sender.is_active THEN sender.full_name ELSE 'Deleted User' END AS sender_name,
+                  sender.is_active AS sender_is_active,
                   sender.username AS sender_username,
                   s.receiver_id,
                   CASE WHEN receiver.is_active THEN receiver.full_name ELSE 'Deleted User' END AS receiver_name,
+                  receiver.is_active AS receiver_is_active,
                   receiver.username AS receiver_username,
                   s.status,
                   to_char(s.scheduled_start AT TIME ZONE s.timezone, 'YYYY-MM-DD HH24:MI') AS local_start,
@@ -97,21 +163,57 @@ def user_sessions(user_id):
         {"uid": user_id, "utz": user["timezone"]},
     )
 
-    partners = db.query(
-        """SELECT user_id, username, full_name, timezone
-           FROM Users
-           WHERE is_active = TRUE AND user_id <> %s
-           ORDER BY full_name""",
-        (user_id,),
-    )
-
     return render_template(
         "sessions.html",
         user=user,
         sessions=sessions_list,
-        partners=partners,
+    )
+
+
+# ------------------------------------------------------ FR-05: Arrange Session
+@sessions_bp.route("/users/<int:user_id>/sessions/arrange")
+def arrange_session(user_id):
+    user = get_user_or_404(user_id)
+    native = request.args.getlist("native", type=int)
+    learning = request.args.getlist("learning", type=int)
+    requested_partner_id = request.args.get("partner_id", type=int)
+    single_partner_mode = request.args.get("single_partner", type=int) == 1
+    current_user_id = session.get("user_id", user_id)
+
+    if single_partner_mode:
+        suggested_users = (
+            get_single_suggested_user(requested_partner_id, current_user_id)
+            if requested_partner_id else []
+        )
+        selected_partner_id = (
+            requested_partner_id
+            if suggested_users and requested_partner_id not in {user_id, current_user_id}
+            else None
+        )
+        if requested_partner_id and selected_partner_id is None:
+            flash("That partner is no longer available for a session request.", "error")
+    else:
+        suggested_users = get_suggested_users(user_id, native, learning)
+        suggested_ids = {person["user_id"] for person in suggested_users}
+        selected_partner_id = (
+            requested_partner_id
+            if requested_partner_id in suggested_ids
+            and requested_partner_id not in {user_id, current_user_id}
+            else None
+        )
+        if requested_partner_id and selected_partner_id is None:
+            flash("That partner is not in your current matching results. Please choose from the suggested users.", "error")
+
+    return render_template(
+        "arrange_session.html",
+        user=user,
+        suggested_users=suggested_users,
+        selected_partner_id=selected_partner_id,
+        native=native,
+        learning=learning,
         formats=FORMATS,
         timezones=COMMON_TIMEZONES,
+        single_partner_mode=single_partner_mode,
     )
 
 
@@ -124,19 +226,43 @@ def create_session(user_id):
     end_raw = request.form.get("scheduled_end", "").strip()
     tz = request.form.get("timezone", user["timezone"]).strip() or "UTC"
     meeting_format = request.form.get("meeting_format", "Video")
+    native = request.form.getlist("native", type=int)
+    learning = request.form.getlist("learning", type=int)
+    single_partner_mode = request.form.get("single_partner_mode") == "1"
+    single_partner_id = request.form.get("single_partner_id", type=int)
+
+    current_user_id = session.get("user_id", user_id)
+    if receiver_id in {user_id, current_user_id}:
+        flash("You cannot schedule a session with yourself.", "error")
+        return arrange_redirect(user_id, native, learning, receiver_id, single_partner_mode)
 
     if not receiver_id or not start_raw or not end_raw:
         flash("Partner, start time, and end time are required.", "error")
-        return redirect(url_for("sessions.user_sessions", user_id=user_id))
+        return arrange_redirect(user_id, native, learning, receiver_id, single_partner_mode)
 
-    if receiver_id == user_id:
-        flash("You cannot schedule a session with yourself.", "error")
-        return redirect(url_for("sessions.user_sessions", user_id=user_id))
+    if single_partner_mode:
+        # The direct profile flow must submit the same one person that was
+        # displayed on the Arrange Session page, and that account must remain active.
+        direct_partner = db.query(
+            "SELECT user_id FROM Users WHERE user_id = %s AND is_active = TRUE",
+            (receiver_id,),
+        ) if single_partner_id == receiver_id else []
+        if not direct_partner:
+            flash("Please choose the selected active partner from their user page.", "error")
+            return arrange_redirect(user_id, native, learning, receiver_id, True)
+    else:
+        # Search-based requests remain limited to the current CQ-02 results.
+        suggested_ids = {
+            person["user_id"] for person in get_suggested_users(user_id, native, learning)
+        }
+        if receiver_id not in suggested_ids:
+            flash("Please choose a partner from your current matching language partners.", "error")
+            return arrange_redirect(user_id, native, learning, receiver_id, single_partner_mode)
 
     conn = db.get_db()
     try:
         with conn.cursor() as cur:
-            # Lock both participant rows in deterministic user_id order (M2 V5 concurrency rule)
+            # Lock both participant rows in deterministic user_id order (M2 V5 concurrency rule).
             cur.execute(
                 "SELECT user_id, is_active FROM Users WHERE user_id = ANY(%s) ORDER BY user_id FOR UPDATE",
                 ([user_id, receiver_id],),
@@ -145,9 +271,9 @@ def create_session(user_id):
             if len(locked_users) < 2 or not all(locked_users.values()):
                 conn.rollback()
                 flash("Both participants must be active accounts.", "error")
-                return redirect(url_for("sessions.user_sessions", user_id=user_id))
+                return arrange_redirect(user_id, native, learning, receiver_id, single_partner_mode)
 
-            # Convert local datetime input in chosen IANA zone to TIMESTAMPTZ and check future + overlap
+            # Convert local datetime input in chosen IANA zone to TIMESTAMPTZ and check future + overlap.
             cur.execute(
                 """SELECT
                        (%(start)s::timestamp AT TIME ZONE %(tz)s) AS start_ts,
@@ -160,9 +286,9 @@ def create_session(user_id):
             if parsed["is_past"]:
                 conn.rollback()
                 flash("Session start time must be in the future.", "error")
-                return redirect(url_for("sessions.user_sessions", user_id=user_id))
+                return arrange_redirect(user_id, native, learning, receiver_id, single_partner_mode)
 
-            # Check overlapping Accepted sessions for either participant
+            # Check overlapping Accepted sessions for either participant.
             cur.execute(
                 """SELECT session_id
                    FROM Sessions
@@ -181,7 +307,7 @@ def create_session(user_id):
             if cur.fetchone():
                 conn.rollback()
                 flash("Booking conflict: one of the participants already has an Accepted session in that time window.", "error")
-                return redirect(url_for("sessions.user_sessions", user_id=user_id))
+                return arrange_redirect(user_id, native, learning, receiver_id, single_partner_mode)
 
             cur.execute(
                 """INSERT INTO Sessions (sender_id, receiver_id, status, scheduled_start, scheduled_end, timezone, meeting_format)
@@ -204,6 +330,7 @@ def create_session(user_id):
         if msg is None:
             raise
         flash(msg, "error")
+        return arrange_redirect(user_id, native, learning, receiver_id, single_partner_mode)
 
     return redirect(url_for("sessions.user_sessions", user_id=user_id))
 
@@ -425,7 +552,9 @@ def reschedule_session(user_id, session_id):
 
 @sessions_bp.route("/sessions/expire-outdated", methods=["POST"])
 def run_expire_job():
-    user_id = request.form.get("user_id", type=int) or 2
+    if session.get("role") != "Admin":
+        abort(403)
+    user_id = session.get("user_id")
     expired_count = expire_outdated_pending()
     flash(f"Expiry check completed: {expired_count} Pending session(s) marked as Expired.", "ok")
     return redirect(url_for("sessions.user_sessions", user_id=user_id))
