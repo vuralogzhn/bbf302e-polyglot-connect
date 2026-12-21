@@ -240,8 +240,7 @@ def delete_availability(user_id, availability_id):
 @matching_bp.route("/users/<int:user_id>/partners")
 def partner_discovery(user_id):
     user = get_user_or_404(user_id)
-    live = db.query(PARTNER_DISCOVERY_SQL, {"me": user_id})
-    stored = db.query(
+    matches = db.query(
         """SELECT pm.partner_user_id, u.username, u.full_name, u.timezone, u.is_active,
                   pm.compatibility_score, pm.status, pm.updated_at
            FROM Partner_Matches pm
@@ -251,7 +250,14 @@ def partner_discovery(user_id):
            ORDER BY pm.compatibility_score DESC, u.username""",
         (user_id,),
     )
-    return render_template("partners.html", user=user, live=live, stored=stored)
+    # Saved partners get their own list; they are not repeated in the other two lists.
+    saved = [m for m in matches if m["status"] == "Saved"]
+    stored = [m for m in matches if m["status"] != "Saved"]
+    saved_ids = {m["partner_user_id"] for m in saved}
+    live = [p for p in db.query(PARTNER_DISCOVERY_SQL, {"me": user_id})
+            if p["user_id"] not in saved_ids]
+    return render_template("partners.html", user=user, live=live,
+                           stored=stored, saved=saved)
 
 
 @matching_bp.route("/users/<int:user_id>/partners/refresh", methods=["POST"])
@@ -265,7 +271,9 @@ def refresh_partners(user_id):
 @matching_bp.route("/users/<int:user_id>/partners/<int:partner_id>/status", methods=["POST"])
 def set_match_status(user_id, partner_id):
     status = request.form.get("status")
-    if status not in ("Viewed", "Saved", "Dismissed"):
+    # "Recommended" is used by the "Remove saved" button: the partner goes back
+    # to the normal recommendation list.
+    if status not in ("Recommended", "Viewed", "Saved", "Dismissed"):
         abort(400)
     rows = db.execute(
         """UPDATE Partner_Matches
@@ -276,7 +284,10 @@ def set_match_status(user_id, partner_id):
     )
     if not rows:
         abort(404)
-    flash(f"Recommendation marked as {status}.", "ok")
+    if status == "Recommended":
+        flash("Partner removed from your saved list.", "ok")
+    else:
+        flash(f"Recommendation marked as {status}.", "ok")
     return redirect(url_for("matching.partner_discovery", user_id=user_id))
 
 
@@ -286,7 +297,7 @@ def partner_detail(user_id, partner_id):
     local time. Opening the page marks a 'Recommended' match as 'Viewed'."""
     user = get_user_or_404(user_id)
     partner = db.query(
-        "SELECT user_id, username, full_name, bio, timezone FROM Users WHERE user_id = %s",
+        "SELECT user_id, username, full_name, bio, timezone, is_active FROM Users WHERE user_id = %s",
         (partner_id,),
     )
     if not partner:
