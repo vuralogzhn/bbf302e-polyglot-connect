@@ -21,6 +21,8 @@ def require_owner():
     if session.get("user_id") is None:
         flash("Please log in to see this page.", "error")
         return redirect(url_for("users.login"))
+    if session.get("role") == "Admin" and request.method == "GET":
+        return None
     if session.get("user_id") != owner_id:
         abort(403)
     return None
