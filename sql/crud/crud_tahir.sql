@@ -1,69 +1,176 @@
--- =====================================================================
--- PolyGlot Connect - CRUD operations in raw SQL
--- Owner: Tahir Bora Ayhan
--- Tables: Messages (FR-06), Session_Notes (FR-07)
--- Demo IDs: user 2 = Elif, user 4 = Lucia; session 2 is completed
--- and includes user 2 as a participant (per the shared sample data).
--- This script uses a unique marker so UPDATE and DELETE affect only
--- the test rows inserted by this script. It leaves seed data unchanged.
--- =====================================================================
-
-
--- ------------------------------- MESSAGES -----------------------------
-
--- C: Elif (user 2) sends Lucia (user 4) a direct message.
+WITH eligible_pair AS (
+    SELECT s.sender_id, s.receiver_id
+    FROM Sessions AS s
+    JOIN Users AS sender_user
+      ON sender_user.user_id = s.sender_id
+     AND sender_user.is_active = TRUE
+    JOIN Users AS receiver_user
+      ON receiver_user.user_id = s.receiver_id
+     AND receiver_user.is_active = TRUE
+    WHERE s.status IN ('Accepted', 'Completed')
+      AND s.sender_id <> s.receiver_id
+    ORDER BY s.session_id
+    LIMIT 1
+)
 INSERT INTO Messages (sender_id, receiver_id, content)
-VALUES (2, 4, '[TAHIR CRUD DEMO] Original test message')
+SELECT ep.sender_id,
+       ep.receiver_id,
+       '[Tahir CRUD demo] Hello! This is a test message.'
+FROM eligible_pair AS ep
+WHERE EXISTS (
+    SELECT 1
+    FROM Sessions AS allowed_session
+    WHERE allowed_session.status IN ('Accepted', 'Completed')
+      AND (
+          (allowed_session.sender_id = ep.sender_id
+           AND allowed_session.receiver_id = ep.receiver_id)
+          OR
+          (allowed_session.sender_id = ep.receiver_id
+           AND allowed_session.receiver_id = ep.sender_id)
+      )
+)
 RETURNING message_id, sender_id, receiver_id, content, sent_at;
 
--- R: Read the complete conversation in both directions, oldest first.
-SELECT message_id, sender_id, receiver_id, content, sent_at
-FROM Messages
-WHERE (sender_id = 2 AND receiver_id = 4)
-   OR (sender_id = 4 AND receiver_id = 2)
-ORDER BY sent_at, message_id;
-
--- D: Remove the temporary test message so the seed conversation is
--- restored after the demo. User-facing message editing is not in the
--- initial project scope; UPDATE is demonstrated on Session_Notes below.
-DELETE FROM Messages
-WHERE sender_id = 2
-  AND receiver_id = 4
-  AND content = '[TAHIR CRUD DEMO] Original test message'
-RETURNING message_id;
-
--- ---------------------------- SESSION_NOTES ---------------------------
-
--- C: Elif (user 2), a participant in completed session 2, writes a note.
-INSERT INTO Session_Notes (session_id, author_id, content)
-VALUES (2, 2, '[TAHIR CRUD DEMO] Original private session note')
-RETURNING note_id, session_id, author_id, content, created_at, updated_at;
-
--- R: Read Elif's notes for session 2.
-SELECT note_id, session_id, author_id, content, created_at, updated_at
-FROM Session_Notes
-WHERE session_id = 2
-  AND author_id = 2
-ORDER BY created_at DESC, note_id DESC;
-
--- U: Edit only the note inserted above and record its edit timestamp.
-UPDATE Session_Notes
-SET content = '[TAHIR CRUD DEMO] Updated private session note',
-    updated_at = CURRENT_TIMESTAMP
-WHERE note_id = (
-    SELECT note_id
-    FROM Session_Notes
-    WHERE session_id = 2
-      AND author_id = 2
-      AND content = '[TAHIR CRUD DEMO] Original private session note'
-    ORDER BY note_id DESC
+WITH eligible_pair AS (
+    SELECT s.sender_id, s.receiver_id
+    FROM Sessions AS s
+    JOIN Users AS sender_user
+      ON sender_user.user_id = s.sender_id
+     AND sender_user.is_active = TRUE
+    JOIN Users AS receiver_user
+      ON receiver_user.user_id = s.receiver_id
+     AND receiver_user.is_active = TRUE
+    WHERE s.status IN ('Accepted', 'Completed')
+      AND s.sender_id <> s.receiver_id
+    ORDER BY s.session_id
     LIMIT 1
+)
+SELECT m.message_id,
+       m.sender_id,
+       sender.full_name AS sender_name,
+       m.receiver_id,
+       receiver.full_name AS receiver_name,
+       m.content,
+       m.sent_at
+FROM Messages AS m
+JOIN eligible_pair AS ep
+  ON (m.sender_id = ep.sender_id AND m.receiver_id = ep.receiver_id)
+  OR (m.sender_id = ep.receiver_id AND m.receiver_id = ep.sender_id)
+JOIN Users AS sender
+  ON sender.user_id = m.sender_id
+JOIN Users AS receiver
+  ON receiver.user_id = m.receiver_id
+ORDER BY m.sent_at ASC, m.message_id ASC;
+
+WITH eligible_session AS (
+    SELECT s.session_id,
+           s.sender_id AS demo_author_id
+    FROM Sessions AS s
+    JOIN Users AS sender_user
+      ON sender_user.user_id = s.sender_id
+     AND sender_user.is_active = TRUE
+    JOIN Users AS receiver_user
+      ON receiver_user.user_id = s.receiver_id
+     AND receiver_user.is_active = TRUE
+    WHERE s.scheduled_start <= CURRENT_TIMESTAMP
+      AND s.sender_id <> s.receiver_id
+    ORDER BY s.scheduled_start DESC, s.session_id DESC
+    LIMIT 1
+)
+INSERT INTO Session_Notes (session_id, author_id, content)
+SELECT es.session_id,
+       es.demo_author_id,
+       '[Tahir CRUD demo] Session note created for CRUD testing.'
+FROM eligible_session AS es
+WHERE EXISTS (
+    SELECT 1
+    FROM Sessions AS s
+    WHERE s.session_id = es.session_id
+      AND es.demo_author_id IN (s.sender_id, s.receiver_id)
 )
 RETURNING note_id, session_id, author_id, content, created_at, updated_at;
 
--- D: Remove the temporary test note.
-DELETE FROM Session_Notes
-WHERE session_id = 2
-  AND author_id = 2
-  AND content = '[TAHIR CRUD DEMO] Updated private session note'
-RETURNING note_id;
+WITH demo_author AS (
+    SELECT s.sender_id AS user_id
+    FROM Sessions AS s
+    JOIN Users AS sender_user
+      ON sender_user.user_id = s.sender_id
+     AND sender_user.is_active = TRUE
+    JOIN Users AS receiver_user
+      ON receiver_user.user_id = s.receiver_id
+     AND receiver_user.is_active = TRUE
+    WHERE s.scheduled_start <= CURRENT_TIMESTAMP
+      AND s.sender_id <> s.receiver_id
+    ORDER BY s.scheduled_start DESC, s.session_id DESC
+    LIMIT 1
+)
+SELECT n.note_id,
+       n.session_id,
+       n.author_id,
+       n.content,
+       n.created_at,
+       n.updated_at
+FROM Session_Notes AS n
+JOIN demo_author AS da
+  ON da.user_id = n.author_id
+ORDER BY n.created_at DESC, n.note_id DESC;
+
+WITH demo_author AS (
+    SELECT s.sender_id AS user_id
+    FROM Sessions AS s
+    JOIN Users AS sender_user
+      ON sender_user.user_id = s.sender_id
+     AND sender_user.is_active = TRUE
+    JOIN Users AS receiver_user
+      ON receiver_user.user_id = s.receiver_id
+     AND receiver_user.is_active = TRUE
+    WHERE s.scheduled_start <= CURRENT_TIMESTAMP
+      AND s.sender_id <> s.receiver_id
+    ORDER BY s.scheduled_start DESC, s.session_id DESC
+    LIMIT 1
+),
+demo_note AS (
+    SELECT n.note_id, n.author_id
+    FROM Session_Notes AS n
+    JOIN demo_author AS da
+      ON da.user_id = n.author_id
+    WHERE n.content LIKE '[Tahir CRUD demo]%'
+    ORDER BY n.note_id DESC
+    LIMIT 1
+)
+UPDATE Session_Notes AS n
+SET content = '[Tahir CRUD demo] Updated note text for CRUD testing.'
+FROM demo_note AS dn
+WHERE n.note_id = dn.note_id
+  AND n.author_id = dn.author_id
+RETURNING n.note_id, n.session_id, n.author_id,
+          n.content, n.created_at, n.updated_at;
+
+WITH demo_author AS (
+    SELECT s.sender_id AS user_id
+    FROM Sessions AS s
+    JOIN Users AS sender_user
+      ON sender_user.user_id = s.sender_id
+     AND sender_user.is_active = TRUE
+    JOIN Users AS receiver_user
+      ON receiver_user.user_id = s.receiver_id
+     AND receiver_user.is_active = TRUE
+    WHERE s.scheduled_start <= CURRENT_TIMESTAMP
+      AND s.sender_id <> s.receiver_id
+    ORDER BY s.scheduled_start DESC, s.session_id DESC
+    LIMIT 1
+),
+demo_note AS (
+    SELECT n.note_id, n.author_id
+    FROM Session_Notes AS n
+    JOIN demo_author AS da
+      ON da.user_id = n.author_id
+    WHERE n.content LIKE '[Tahir CRUD demo]%'
+    ORDER BY n.note_id DESC
+    LIMIT 1
+)
+DELETE FROM Session_Notes AS n
+USING demo_note AS dn
+WHERE n.note_id = dn.note_id
+  AND n.author_id = dn.author_id
+RETURNING n.note_id, n.session_id, n.author_id, n.content;

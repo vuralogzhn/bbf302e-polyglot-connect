@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}My Session Notes - PolyGlot Connect{% endblock %}
+
+{% block content %}
+<style>
+  .notes-page { max-width: 900px; margin: 1.5rem auto; }
+  .notes-page .page-heading { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; }
+  .notes-page .page-heading h1 { margin-bottom: .35rem; }
+  .notes-page .muted { color: #667085; }
+  .notes-page .page-actions { display: flex; gap: .55rem; flex-wrap: wrap; }
+  .notes-page .action-link { display: inline-block; padding: .5rem .75rem; border: 1px solid #cbd5e1; border-radius: 8px; color: #1f2937; text-decoration: none; background: #fff; }
+  .notes-page .action-link:hover { background: #f8fafc; }
+  .notes-page .selected-session { margin: 1rem 0; padding: 1rem; border: 1px solid #d8e4ff; border-radius: 11px; background: #f3f7ff; }
+  .notes-page .selected-session h2 { margin: 0 0 .35rem; font-size: 1.05rem; }
+  .notes-page .note-form { margin: 1rem 0 1.35rem; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 11px; background: #fff; }
+  .notes-page .note-form textarea, .notes-page .note-card textarea { display: block; box-sizing: border-box; width: 100%; min-height: 110px; padding: .75rem; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; resize: vertical; }
+  .notes-page button { padding: .55rem .85rem; border: 1px solid #294b91; border-radius: 8px; background: #294b91; color: #fff; font: inherit; cursor: pointer; }
+  .notes-page button:hover { background: #203d79; }
+  .notes-page .delete-button { border-color: #b42318; background: #fff; color: #b42318; }
+  .notes-page .delete-button:hover { background: #fff5f4; }
+  .notes-page .notes-list { display: grid; gap: 1rem; margin-top: 1rem; }
+  .notes-page .note-card { padding: 1rem; border: 1px solid #e2e8f0; border-radius: 11px; background: #fff; }
+  .notes-page .note-card-header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap; margin-bottom: .75rem; }
+  .notes-page .note-card-header h2 { margin: 0 0 .25rem; font-size: 1.05rem; }
+  .notes-page .note-meta { margin: 0; color: #667085; font-size: .84rem; }
+  .notes-page .note-content { margin: .7rem 0 1rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .notes-page .note-actions { display: flex; gap: .55rem; flex-wrap: wrap; margin-top: .65rem; }
+  .notes-page .empty-state { padding: 2rem 1rem; border: 1px dashed #cbd5e1; border-radius: 11px; text-align: center; }
+  .notes-page .empty-state h2 { margin-top: 0; }
+  @media (max-width: 600px) {
+    .notes-page .note-card { padding: .85rem; }
+  }
+</style>
+
+<div class="notes-page">
+  <div class="page-heading">
+    <div>
+      <h1>My Session Notes</h1>
+      <p class="muted">Private study notes are visible only to their author.</p>
+    </div>
+    <div class="page-actions">
+      <a class="action-link" href="{{ url_for('sessions.user_sessions', user_id=current_user.user_id) }}">My Sessions</a>
+      <a class="action-link" href="{{ url_for('messages.inbox') }}">Messages</a>
+    </div>
+  </div>
+
+  {% if selected_session %}
+    <section class="selected-session">
+      <h2>Session with {{ selected_session.partner_name }}</h2>
+      <p class="muted">
+        Session #{{ selected_session.session_id }} · {{ selected_session.status }} ·
+        Agreed timezone: {{ selected_session.timezone }}
+      </p>
+    </section>
+
+    <form class="note-form" method="post" action="{{ url_for('messages.create_session_note', session_id=selected_session.session_id) }}">
+      <h2>Create a note for this session</h2>
+      <label for="new-note" class="muted">Your private note</label>
+      <textarea id="new-note" name="content" required maxlength="10000" placeholder="Write down vocabulary, corrections, useful expressions, or topics to practise next time..."></textarea>
+      <p><button type="submit">Save Note</button></p>
+    </form>
+  {% else %}
+    <p class="muted">Showing notes you authored across your sessions. To create a note, open the notes page for one of your sessions.</p>
+  {% endif %}
+
+  {% if notes %}
+    <div class="notes-list">
+      {% for note in notes %}
+        <article class="note-card" data-note-id="{{ note.note_id }}">
+          <header class="note-card-header">
+            <div>
+              {% if selected_session %}
+                <h2>Session with {{ selected_session.partner_name }}</h2>
+                <p class="note-meta">Session #{{ note.session_id }} · {{ selected_session.status }}</p>
+              {% else %}
+                <h2>Session with {{ note.partner_name }}</h2>
+                <p class="note-meta">Session #{{ note.session_id }} · {{ note.session_status }}</p>
+              {% endif %}
+              <p class="note-meta">
+                Created {{ note.created_at_local.strftime('%d %b %Y, %H:%M') if note.created_at_local else 'time unavailable' }}
+              </p>
+              {% if note.updated_at_local %}
+                <p class="note-meta">Last edited {{ note.updated_at_local.strftime('%d %b %Y, %H:%M') }}</p>
+              {% endif %}
+            </div>
+            <a class="action-link" href="{{ url_for('messages.session_notes', session_id=note.session_id) }}">Open Session Notes</a>
+          </header>
+
+          <p class="note-content">{{ note.content }}</p>
+
+          <details>
+            <summary>Edit this note</summary>
+            <form method="post" action="{{ url_for('messages.update_session_note', note_id=note.note_id) }}" style="margin-top:.75rem;">
+              <label for="note-{{ note.note_id }}" class="muted">Updated content</label>
+              <textarea id="note-{{ note.note_id }}" name="content" required maxlength="10000">{{ note.content }}</textarea>
+              <div class="note-actions">
+                <button type="submit">Save Changes</button>
+              </div>
+            </form>
+          </details>
+
+          <form method="post" action="{{ url_for('messages.delete_session_note', note_id=note.note_id) }}" onsubmit="return confirm('Delete this private note? This cannot be undone.');" style="margin-top:.65rem;">
+            <button class="delete-button" type="submit">Delete Note</button>
+          </form>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="empty-state">
+      <h2>No notes yet</h2>
+      {% if selected_session %}
+        <p class="muted">You have not written a note for this session. Use the form above to create one.</p>
+      {% else %}
+        <p class="muted">Your private study notes will appear here after you create them from a session.</p>
+        <a class="action-link" href="{{ url_for('sessions.user_sessions', user_id=current_user.user_id) }}">Go to My Sessions</a>
+      {% endif %}
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

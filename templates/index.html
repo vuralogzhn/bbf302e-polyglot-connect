@@ -14,5 +14,10 @@
   <li><a href="{{ url_for('users.user_profile', user_id=2) }}">Profile of user 2 (FR-01)</a></li>
   <li><a href="{{ url_for('sessions.user_sessions', user_id=2) }}">Sessions of user 2 (FR-05)</a></li>
   <li><a href="{{ url_for('users.admin_users') }}">Admin user management &amp; report stats (FR-10, CQ-01)</a></li>
+  <li><a href="{{ url_for('reviews.user_reviews', user_id=2) }}">Reviews of user 2 (FR-08)</a></li>
+  <li><a href="{{ url_for('reviews.top_rated') }}">Top rated users (CQ-05)</a></li>
+  <li><a href="{{ url_for('reviews.my_reports', user_id=2) }}">Reports by user 2 (FR-09)</a></li>
+  <li><a href="{{ url_for('reviews.admin_reports') }}">Admin reports (FR-10)</a></li>
+  <li><a href="{{ url_for('reviews.check_conflict', user_a=2, user_b=4, start='2026-12-14T10:00+03', end='2026-12-14T11:00+03') }}">Booking conflict check (CQ-06)</a></li>
 </ul>
 {% endblock %}

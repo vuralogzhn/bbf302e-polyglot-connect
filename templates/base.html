@@ -23,6 +23,8 @@
     {% if session.get('user_id') %}
       <a href="{{ url_for('users.user_profile', user_id=session['user_id']) }}">My Profile ({{ session['username'] }})</a>
       <a href="{{ url_for('sessions.user_sessions', user_id=session['user_id']) }}">My Sessions</a>
+      <a href="{{ url_for('messages.inbox') }}">Messages</a>
+      <a href="{{ url_for('messages.list_session_notes') }}">My Session Notes</a>
       <a href="{{ url_for('users.logout') }}">Logout</a>
     {% else %}
       <a href="{{ url_for('users.login') }}">Login</a>

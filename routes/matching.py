@@ -2,7 +2,7 @@
 
 Raw, parameterized SQL only, executed through db.query() / db.execute().
 """
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from psycopg import errors
 
 import db
@@ -130,6 +130,22 @@ def friendly_error(exc):
     return None
 
 
+@matching_bp.before_request
+def require_owner():
+    """Every page of this blueprint belongs to one user (user_id in the URL).
+    Not logged in -> login page. Logged in as somebody else -> 403 Forbidden."""
+    owner_id = (request.view_args or {}).get("user_id")
+    if owner_id is None:
+        return None
+    current_id = session.get("user_id")
+    if current_id is None:
+        flash("Please log in to see this page.", "error")
+        return redirect(url_for("users.login"))
+    if current_id != owner_id:
+        abort(403)
+    return None
+
+
 def refresh_matches(user_id):
     """Re-run CQ-03 for the user and store the result (called after slot changes)."""
     db.execute(REFRESH_MATCHES_SQL, {"me": user_id})
@@ -161,8 +177,8 @@ def add_availability(user_id):
                RETURNING availability_id""",
             {"uid": user_id,
              "day": request.form.get("day_of_week", type=int),
-             "start": request.form.get("start_time"),
-             "end": request.form.get("end_time")},
+             "start": request.form.get("start_time") or None,
+             "end": request.form.get("end_time") or None},
         )
         refresh_matches(user_id)
         flash("Slot added. Partner recommendations were updated.", "ok")
@@ -171,6 +187,35 @@ def add_availability(user_id):
         if message is None:
             raise
         flash(message, "error")
+    return redirect(url_for("matching.user_availability", user_id=user_id))
+
+
+@matching_bp.route("/users/<int:user_id>/availability/<int:availability_id>/update",
+                   methods=["POST"])
+def update_availability(user_id, availability_id):
+    # user_id in the WHERE clause: a user can only change his/her own slot.
+    # The CHECK and EXCLUDE constraints are checked again for the new values.
+    try:
+        rows = db.execute(
+            """UPDATE Availabilities
+               SET day_of_week = %(day)s, start_time = %(start)s, end_time = %(end)s
+               WHERE availability_id = %(aid)s AND user_id = %(uid)s
+               RETURNING availability_id""",
+            {"aid": availability_id, "uid": user_id,
+             "day": request.form.get("day_of_week", type=int),
+             "start": request.form.get("start_time") or None,
+             "end": request.form.get("end_time") or None},
+        )
+    except Exception as e:
+        message = friendly_error(e)
+        if message is None:
+            raise
+        flash(message, "error")
+        return redirect(url_for("matching.user_availability", user_id=user_id))
+    if not rows:
+        abort(404)
+    refresh_matches(user_id)
+    flash("Slot updated. Partner recommendations were updated.", "ok")
     return redirect(url_for("matching.user_availability", user_id=user_id))
 
 
@@ -195,8 +240,7 @@ def delete_availability(user_id, availability_id):
 @matching_bp.route("/users/<int:user_id>/partners")
 def partner_discovery(user_id):
     user = get_user_or_404(user_id)
-    live = db.query(PARTNER_DISCOVERY_SQL, {"me": user_id})
-    stored = db.query(
+    matches = db.query(
         """SELECT pm.partner_user_id, u.username, u.full_name, u.timezone, u.is_active,
                   pm.compatibility_score, pm.status, pm.updated_at
            FROM Partner_Matches pm
@@ -206,7 +250,14 @@ def partner_discovery(user_id):
            ORDER BY pm.compatibility_score DESC, u.username""",
         (user_id,),
     )
-    return render_template("partners.html", user=user, live=live, stored=stored)
+    # Saved partners get their own list; they are not repeated in the other two lists.
+    saved = [m for m in matches if m["status"] == "Saved"]
+    stored = [m for m in matches if m["status"] != "Saved"]
+    saved_ids = {m["partner_user_id"] for m in saved}
+    live = [p for p in db.query(PARTNER_DISCOVERY_SQL, {"me": user_id})
+            if p["user_id"] not in saved_ids]
+    return render_template("partners.html", user=user, live=live,
+                           stored=stored, saved=saved)
 
 
 @matching_bp.route("/users/<int:user_id>/partners/refresh", methods=["POST"])
@@ -220,7 +271,9 @@ def refresh_partners(user_id):
 @matching_bp.route("/users/<int:user_id>/partners/<int:partner_id>/status", methods=["POST"])
 def set_match_status(user_id, partner_id):
     status = request.form.get("status")
-    if status not in ("Viewed", "Saved", "Dismissed"):
+    # "Recommended" is used by the "Remove saved" button: the partner goes back
+    # to the normal recommendation list.
+    if status not in ("Recommended", "Viewed", "Saved", "Dismissed"):
         abort(400)
     rows = db.execute(
         """UPDATE Partner_Matches
@@ -231,7 +284,10 @@ def set_match_status(user_id, partner_id):
     )
     if not rows:
         abort(404)
-    flash(f"Recommendation marked as {status}.", "ok")
+    if status == "Recommended":
+        flash("Partner removed from your saved list.", "ok")
+    else:
+        flash(f"Recommendation marked as {status}.", "ok")
     return redirect(url_for("matching.partner_discovery", user_id=user_id))
 
 
@@ -241,7 +297,7 @@ def partner_detail(user_id, partner_id):
     local time. Opening the page marks a 'Recommended' match as 'Viewed'."""
     user = get_user_or_404(user_id)
     partner = db.query(
-        "SELECT user_id, username, full_name, bio, timezone FROM Users WHERE user_id = %s",
+        "SELECT user_id, username, full_name, bio, timezone, is_active FROM Users WHERE user_id = %s",
         (partner_id,),
     )
     if not partner:
