@@ -10,6 +10,22 @@ import db
 
 users_bp = Blueprint("users", __name__)
 
+
+@users_bp.before_request
+def require_owner():
+    if request.path.startswith("/admin/"):
+        return None
+    owner_id = (request.view_args or {}).get("user_id")
+    if owner_id is None:
+        return None
+    if session.get("user_id") is None:
+        flash("Please log in to see this page.", "error")
+        return redirect(url_for("users.login"))
+    if session.get("user_id") != owner_id:
+        abort(403)
+    return None
+
+
 COMMON_TIMEZONES = [
     "UTC",
     "Europe/Istanbul",
@@ -208,10 +224,28 @@ def user_profile(user_id):
         """,
         {"uid": user_id},
     )[0]
+
+    latest_reviews = db.query(
+        """SELECT r.review_id,
+                  r.session_id,
+                  r.rating,
+                  r.comment,
+                  r.created_at,
+                  CASE WHEN reviewer.is_active THEN reviewer.full_name ELSE 'Deleted User' END AS reviewer_name,
+                  reviewer.username AS reviewer_username
+           FROM Reviews r
+           JOIN Users reviewer ON reviewer.user_id = r.reviewer_id
+           WHERE r.reviewee_id = %s
+           ORDER BY r.created_at DESC, r.review_id DESC
+           LIMIT 3""",
+        (user_id,),
+    )
+
     return render_template(
         "profile.html",
         user=user,
         stats=stats,
+        latest_reviews=latest_reviews,
         timezones=COMMON_TIMEZONES,
     )
 
@@ -282,6 +316,8 @@ def update_profile(user_id):
 # ------------------------------------------------------- FR-10 & CQ-01: Admin Users & Stats
 @users_bp.route("/admin/users")
 def admin_users():
+    if session.get("role") != "Admin":
+        abort(403)
     search = request.args.get("q", "").strip()
     status_filter = request.args.get("status", "all")
 
@@ -325,11 +361,22 @@ def admin_users():
 
 @users_bp.route("/admin/users/<int:user_id>/role", methods=["POST"])
 def admin_update_role(user_id):
+    if session.get("role") != "Admin":
+        abort(403)
     role_id = request.form.get("role_id", type=int)
-    rows = db.execute(
-        "UPDATE Users SET role_id = %s WHERE user_id = %s RETURNING user_id",
-        (role_id, user_id),
-    )
+    if role_id is None:
+        abort(400)
+    try:
+        rows = db.execute(
+            "UPDATE Users SET role_id = %s WHERE user_id = %s RETURNING user_id",
+            (role_id, user_id),
+        )
+    except Exception as e:
+        msg = friendly_error(e)
+        if msg is None:
+            raise
+        flash(msg, "error")
+        return redirect(url_for("users.admin_users"))
     if not rows:
         abort(404)
     flash("User role updated.", "ok")
@@ -338,6 +385,8 @@ def admin_update_role(user_id):
 
 @users_bp.route("/admin/users/<int:user_id>/toggle-active", methods=["POST"])
 def admin_toggle_active(user_id):
+    if session.get("role") != "Admin":
+        abort(403)
     rows = db.execute(
         """UPDATE Users
            SET is_active = NOT is_active
@@ -358,6 +407,8 @@ def admin_delete_user(user_id):
     - If the user has NO history in Sessions, Messages, Reviews, or Reports -> hard DELETE.
     - If history exists (protected by ON DELETE RESTRICT) -> deactivate & anonymize instead.
     """
+    if session.get("role") != "Admin":
+        abort(403)
     get_user_or_404(user_id)
     has_history = db.query(
         """SELECT (
