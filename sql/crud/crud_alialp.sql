@@ -6,6 +6,11 @@ INSERT INTO Reviews (session_id, reviewer_id, reviewee_id, rating, comment, crea
 SELECT r.*, u.username AS reviewer FROM Reviews r JOIN Users u ON u.user_id = r.reviewer_id WHERE r.reviewee_id = 2;
 -- Reviews: UPDATE (own review only)
 UPDATE Reviews SET rating = 2, comment = 'They were inconsiderate.' WHERE review_id = 10 AND reviewer_id = 284;
+-- Reviews: DELETE (admin)
+DELETE FROM Reviews
+WHERE session_id = 1012
+  AND reviewer_id = 438
+RETURNING review_id;
 
 -- Reports: CREATE
 INSERT INTO Reports (reporter_id, reported_id, reason) VALUES 
@@ -14,3 +19,9 @@ INSERT INTO Reports (reporter_id, reported_id, reason) VALUES
 SELECT * FROM Reports WHERE reporter_id = 6;
 -- Reports: UPDATE (admin)
 UPDATE Reports SET status = 'Resolved' WHERE report_id = 2;
+-- Reports : DELETE (admin)
+DELETE FROM Reports
+WHERE reporter_id = 88
+  AND reported_id = 13
+  AND created_at = '2026-10-13 02:01:00+00'
+RETURNING report_id;
