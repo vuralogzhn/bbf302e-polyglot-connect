@@ -1,16 +1,278 @@
 {% extends "base.html" %}
-{% block title %}{{ title }}{% endblock %}
+
+{% block title %}{{ title }} - PolyGlot Connect{% endblock %}
+
 {% block content %}
-<h1>{{ title }}</h1>
-<p class="muted">{{ subtitle }}</p>
-{% if rows %}
-<table>
-  <tr>{% for col in rows[0].keys() %}<th>{{ col }}</th>{% endfor %}</tr>
-  {% for row in rows %}
-  <tr>{% for value in row.values() %}<td>{{ value }}</td>{% endfor %}</tr>
-  {% endfor %}
-</table>
-{% else %}
-<p>No rows.</p>
-{% endif %}
+<style>
+  .data-view {
+    --dv-ink: #17243b;
+    --dv-muted: #786d5f;
+    --dv-line: #eadcb9;
+    --dv-teal: #08295f;
+    --dv-soft: #fff8e9;
+    width: min(1120px, 100%);
+    margin: 1.5rem auto 3rem;
+    color: var(--dv-ink);
+  }
+
+  .data-view * { box-sizing: border-box; }
+
+  .data-view .data-hero {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(1.35rem, 3vw, 2.2rem);
+    border: 1px solid #eadcb9;
+    border-radius: 22px;
+    background: linear-gradient(120deg, #fff8e9 0%, #fff8e9 64%, #fff8ef 100%);
+  }
+
+  .data-view .data-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    margin: 0 0 .75rem;
+    color: #041b45;
+    font-size: .74rem;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+
+  .data-view .data-eyebrow::before {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #08295f;
+    content: "";
+  }
+
+  .data-view h1 {
+    max-width: 850px;
+    margin: 0;
+    color: var(--dv-ink);
+    font-size: clamp(1.7rem, 4vw, 2.45rem);
+    line-height: 1.12;
+    letter-spacing: -.035em;
+  }
+
+  .data-view .data-subtitle {
+    max-width: 850px;
+    margin: .8rem 0 0;
+    color: #786d5f;
+    font-size: .98rem;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+
+  .data-view .data-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.4rem 0 .75rem;
+  }
+
+  .data-view .data-summary h2 {
+    margin: 0;
+    color: var(--dv-ink);
+    font-size: 1.05rem;
+    font-weight: 750;
+  }
+
+  .data-view .record-count {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .4rem .7rem;
+    border: 1px solid #eadcb9;
+    border-radius: 999px;
+    background: #fff8e9;
+    color: #041b45;
+    font-size: .78rem;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+
+  .data-view .table-panel {
+    overflow: hidden;
+    border: 1px solid var(--dv-line);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(31, 57, 66, .045);
+  }
+
+  .data-view .table-scroll { width: 100%; overflow-x: auto; }
+
+  .data-view table {
+    width: 100%;
+    min-width: 620px;
+    margin: 0;
+    border: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .data-view th,
+  .data-view td {
+    padding: .9rem 1rem;
+    border: 0;
+    border-bottom: 1px solid #edf1ef;
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .data-view th {
+    background: #f3f8f5;
+    color: #655b4f;
+    font-size: .74rem;
+    font-weight: 800;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .data-view td {
+    color: #33404f;
+    font-size: .9rem;
+  }
+
+  .data-view tbody tr:last-child td { border-bottom: 0; }
+  .data-view tbody tr:nth-child(even) td { background: #fbfdfc; }
+  .data-view tbody tr:hover td { background: #f4faf7; }
+
+  .data-view .empty-state {
+    display: grid;
+    justify-items: center;
+    gap: .6rem;
+    padding: clamp(2rem, 6vw, 3.5rem) 1.25rem;
+    text-align: center;
+  }
+
+  .data-view .empty-icon {
+    display: grid;
+    width: 54px;
+    height: 54px;
+    place-items: center;
+    border: 1px solid #eadcb9;
+    border-radius: 17px;
+    background: var(--dv-soft);
+    color: var(--dv-teal);
+    font-size: 1.5rem;
+  }
+
+  .data-view .empty-state h2 {
+    margin: .25rem 0 0;
+    color: var(--dv-ink);
+    font-size: 1.15rem;
+  }
+
+  .data-view .empty-state p {
+    max-width: 480px;
+    margin: 0;
+    color: var(--dv-muted);
+    line-height: 1.6;
+  }
+
+  .data-view .table-hint {
+    margin: .7rem .15rem 0;
+    color: var(--dv-muted);
+    font-size: .78rem;
+  }
+
+  .data-view .data-action-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: .45rem .75rem;
+    border: 1px solid #eadcb9;
+    border-radius: 9px;
+    background: #fff0bf;
+    color: #041b45;
+    font-size: .78rem;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background .15s ease, border-color .15s ease, transform .15s ease;
+  }
+  .data-view .data-action-link:hover {
+    border-color: #9fd6c8;
+    background: #fff0bf;
+    transform: translateY(-1px);
+  }
+
+  @media (max-width: 640px) {
+    .data-view { margin-top: 1rem; }
+    .data-view .data-hero { border-radius: 17px; }
+    .data-view .data-summary { align-items: flex-start; flex-direction: column; }
+    .data-view th, .data-view td { padding: .75rem .8rem; }
+  }
+</style>
+
+<div class="data-view">
+  <header class="data-hero">
+    <p class="data-eyebrow">PolyGlot Connect · Data overview</p>
+    <h1>{{ title }}</h1>
+    {% if subtitle %}
+      <p class="data-subtitle">{{ subtitle }}</p>
+    {% endif %}
+  </header>
+
+  <div class="data-summary">
+    <h2>Results</h2>
+    {% if rows %}
+      <span class="record-count">{{ rows|length }} record{{ '' if rows|length == 1 else 's' }}</span>
+    {% else %}
+      <span class="record-count">0 records</span>
+    {% endif %}
+  </div>
+
+  <section class="table-panel" aria-label="{{ title }}">
+    {% if rows %}
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              {% for col in rows[0].keys() if col != 'reviewer_id' %}
+                <th scope="col">{{ col }}</th>
+              {% endfor %}
+              {% if show_review_edit %}
+                <th scope="col">Actions</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                {% for col, value in row.items() %}
+                  {% if col != 'reviewer_id' %}
+                    <td>{{ value if value is not none else '—' }}</td>
+                  {% endif %}
+                {% endfor %}
+                {% if show_review_edit %}
+                  <td>
+                    {% if current_user_id and row.reviewer_id == current_user_id %}
+                      <a class="data-action-link" href="{{ url_for('reviews.submit_review', session_id=row.session_id) }}">Edit review</a>
+                    {% else %}
+                      <span class="table-hint">—</span>
+                    {% endif %}
+                  </td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="table-hint">On smaller screens, scroll horizontally to view all columns.</p>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon" aria-hidden="true">⌕</div>
+        <h2>No records to display</h2>
+        <p>There is currently no data available for this view.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

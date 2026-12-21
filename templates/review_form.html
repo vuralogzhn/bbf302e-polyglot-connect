@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}{% if existing_review %}Edit{% else %}Add{% endif %} review for {{ session_record.reviewee_name }} - PolyGlot Connect{% endblock %}
+
+{% block page_styles %}
+<style>
+  .review-page {
+    --review-ink: #17243b;
+    --review-muted: #786d5f;
+    --review-teal: #08295f;
+    --review-teal-dark: #041b45;
+    --review-line: #eadcb9;
+    width: min(820px, 100%);
+    margin: 1.25rem auto 3rem;
+    color: var(--review-ink);
+  }
+  .review-page * { box-sizing: border-box; }
+  .review-hero {
+    padding: clamp(1.5rem, 4vw, 2.4rem);
+    border: 1px solid #eadcb9;
+    border-radius: 22px;
+    background: linear-gradient(115deg, #edf9f4 0%, #f7fbf9 68%, #e8f5f0 100%);
+  }
+  .review-eyebrow {
+    margin: 0 0 .65rem;
+    color: var(--review-teal-dark);
+    font-size: .74rem;
+    font-weight: 850;
+    letter-spacing: .11em;
+    text-transform: uppercase;
+  }
+  .review-hero h1 {
+    margin: 0;
+    color: var(--review-ink);
+    font-size: clamp(1.7rem, 4vw, 2.35rem);
+    line-height: 1.12;
+    letter-spacing: -.04em;
+  }
+  .review-hero p {
+    margin: .7rem 0 0;
+    color: #667a8c;
+    line-height: 1.6;
+  }
+  .review-session-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem;
+    margin-top: 1.1rem;
+  }
+  .review-meta-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: .42rem .72rem;
+    border: 1px solid #eadcb9;
+    border-radius: 999px;
+    background: rgba(255,255,255,.75);
+    color: #5a6f7f;
+    font-size: .76rem;
+    font-weight: 750;
+  }
+  .review-card {
+    margin-top: 1rem;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border: 1px solid var(--review-line);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 9px 28px rgba(34, 57, 73, .05);
+  }
+  .review-card h2 {
+    margin: 0 0 .4rem;
+    color: var(--review-ink);
+    font-size: 1.1rem;
+    letter-spacing: -.02em;
+  }
+  .review-intro {
+    margin: 0 0 1.35rem;
+    color: var(--review-muted);
+    font-size: .88rem;
+    line-height: 1.6;
+  }
+  .review-field-label {
+    display: block;
+    margin: 1.2rem 0 .65rem;
+    color: #655b4f;
+    font-size: .84rem;
+    font-weight: 800;
+  }
+  .rating-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: .55rem;
+  }
+  .rating-option {
+    display: flex;
+    min-height: 112px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    padding: .7rem .3rem;
+    border: 1px solid #e1eae6;
+    border-radius: 13px;
+    background: #fbfdfc;
+    color: #655b4f;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+  }
+  .rating-option:hover { border-color: #9ed6c7; transform: translateY(-1px); }
+  .rating-option:has(input:checked) {
+    border-color: var(--review-teal);
+    background: #edf8f4;
+    box-shadow: inset 0 0 0 1px var(--review-teal);
+    color: var(--review-teal-dark);
+  }
+  .rating-option:focus-within { outline: 3px solid rgba(7, 143, 135, .15); outline-offset: 2px; }
+  .review-page .rating-option input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    accent-color: var(--review-teal);
+  }
+  .rating-number { font-size: 1.15rem; font-weight: 900; }
+  .rating-stars { color: #e5a34f; font-size: .85rem; letter-spacing: .05em; }
+  .rating-name { color: #6b7d8b; font-size: .68rem; font-weight: 750; line-height: 1.25; }
+  .review-textarea {
+    display: block;
+    width: 100%;
+    min-height: 145px;
+    padding: .85rem .95rem;
+    border: 1px solid #dce6e2;
+    border-radius: 12px;
+    background: #fcfefd;
+    color: var(--review-ink);
+    font: inherit;
+    font-size: .9rem;
+    line-height: 1.6;
+    resize: vertical;
+  }
+  .review-textarea:focus { outline: 3px solid rgba(7,143,135,.13); border-color: var(--review-teal); }
+  .review-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .65rem;
+    margin-top: 1.25rem;
+  }
+  .review-btn {
+    display: inline-flex;
+    min-height: 43px;
+    align-items: center;
+    justify-content: center;
+    padding: .68rem 1.05rem;
+    border: 0;
+    border-radius: 10px;
+    background: var(--review-teal);
+    color: #fff;
+    font: inherit;
+    font-size: .86rem;
+    font-weight: 850;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background .15s ease, transform .15s ease;
+  }
+  .review-btn:hover { background: var(--review-teal-dark); transform: translateY(-1px); }
+  .review-btn-secondary { background: #fff0bf; color: var(--review-teal-dark); }
+  .review-btn-secondary:hover { background: #fff0bf; }
+  .review-footnote { margin: .95rem 0 0; color: var(--review-muted); font-size: .76rem; line-height: 1.5; }
+  @media (max-width: 560px) {
+    .review-page { margin-top: .5rem; }
+    .review-hero, .review-card { border-radius: 16px; }
+    .rating-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="review-page">
+  <header class="review-hero">
+    <p class="review-eyebrow">PolyGlot Connect · Session feedback</p>
+    <h1>{% if existing_review %}Update your review{% else %}How was your session?{% endif %}</h1>
+    <p>Share your experience with <strong>{{ session_record.reviewee_name }}</strong>. Your feedback helps other language learners find good exchange partners.</p>
+    <div class="review-session-meta">
+      <span class="review-meta-pill">Session #{{ session_record.session_id }}</span>
+      <span class="review-meta-pill">{{ session_record.meeting_format }}</span>
+      <span class="review-meta-pill">{{ session_record.local_start }} – {{ session_record.local_end }} · {{ session_record.timezone }}</span>
+    </div>
+  </header>
+
+  <section class="review-card">
+    <h2>Your feedback for {{ session_record.reviewee_name }}</h2>
+    <p class="review-intro">Choose a rating from 1 to 5. A written comment is optional. You can update your review later from this completed session.</p>
+
+    <form method="post" action="{{ url_for('reviews.submit_review', session_id=session_record.session_id) }}">
+      <span class="review-field-label" id="review-rating-label">Overall experience</span>
+      <div class="rating-grid" role="radiogroup" aria-labelledby="review-rating-label">
+        {% for value, label in rating_options %}
+          <label class="rating-option">
+            <input
+              type="radio"
+              name="rating"
+              value="{{ value }}"
+              required
+              {% if (form_rating|string == value|string) or (form_rating is none and existing_review and existing_review.rating == value) %}checked{% endif %}
+            >
+            <span class="rating-number">{{ value }}</span>
+            <span class="rating-stars" aria-hidden="true">{% for star in range(value) %}★{% endfor %}</span>
+            <span class="rating-name">{{ label }}</span>
+          </label>
+        {% endfor %}
+      </div>
+
+      <label class="review-field-label" for="review-comment">Your comment <span style="font-weight:500;color:#82909b;">(optional)</span></label>
+      <textarea class="review-textarea" id="review-comment" name="comment" placeholder="What went well during your language exchange?">{% if form_comment is not none %}{{ form_comment }}{% elif existing_review %}{{ existing_review.comment or '' }}{% endif %}</textarea>
+
+      <div class="review-form-actions">
+        <button class="review-btn" type="submit">{% if existing_review %}Save changes{% else %}Submit review{% endif %}</button>
+        <a class="review-btn review-btn-secondary" href="{{ url_for('sessions.user_sessions', user_id=reviewer_id) }}">Back to sessions</a>
+      </div>
+      <p class="review-footnote">One review is allowed from each participant for a completed session. Submitting again updates your own review.</p>
+    </form>
+  </section>
+</main>
+{% endblock %}

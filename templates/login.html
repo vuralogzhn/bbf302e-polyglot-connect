@@ -1,20 +1,403 @@
 {% extends "base.html" %}
-{% block title %}Login - PolyGlot Connect{% endblock %}
+
+{% block title %}Log In | PolyGlot Connect{% endblock %}
+{% block main_class %}login-main{% endblock %}
+
+{% block page_styles %}
+<style>
+  .page-main.login-main {
+    width: min(1120px, calc(100% - 64px));
+    min-height: 0;
+    margin: 42px auto 68px;
+    display: flex;
+    align-items: center;
+  }
+
+  .login-shell {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr);
+    overflow: hidden;
+    border: 1px solid #eadcb9;
+    border-radius: 30px;
+    background: #fff;
+    box-shadow: 0 22px 60px rgba(30, 66, 72, .09);
+  }
+
+  /* Welcome panel */
+  .login-welcome {
+    position: relative;
+    min-height: 610px;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(34px, 4.5vw, 58px);
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 76% 54%, rgba(255,255,255,.78) 0 26%, transparent 26.5%),
+      linear-gradient(145deg, #fff0bf 0%, #fff8e9 49%, #e1f3ef 100%);
+  }
+  .login-welcome::before,
+  .login-welcome::after {
+    position: absolute;
+    border: 1px solid rgba(9, 155, 145, .13);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+  }
+  .login-welcome::before {
+    width: 440px;
+    height: 440px;
+    right: -190px;
+    top: 125px;
+  }
+  .login-welcome::after {
+    width: 270px;
+    height: 270px;
+    left: -170px;
+    bottom: -115px;
+  }
+  .login-kicker {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    align-self: flex-start;
+    margin: 0 0 23px;
+    padding: 8px 12px;
+    border: 1px solid #d1e9e2;
+    border-radius: 999px;
+    color: #041b45;
+    background: rgba(255,255,255,.82);
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .login-kicker::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ff8979;
+    box-shadow: 0 0 0 4px rgba(255,137,121,.13);
+    content: "";
+  }
+  .login-welcome h1 {
+    position: relative;
+    z-index: 1;
+    max-width: 470px;
+    margin: 0;
+    color: #17243b;
+    font-size: clamp(36px, 3.6vw, 51px);
+    font-weight: 900;
+    line-height: 1.03;
+    letter-spacing: -.065em;
+  }
+  .login-welcome h1 span { color: #08295f; }
+  .login-welcome-copy {
+    position: relative;
+    z-index: 1;
+    max-width: 430px;
+    margin: 17px 0 0;
+    color: #786d5f;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .login-greeting {
+    position: absolute;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 0 14px;
+    border: 1px solid #eadcb9;
+    border-radius: 13px;
+    color: #08295f;
+    background: #fff;
+    box-shadow: 0 8px 20px rgba(33, 76, 77, .08);
+    font-size: 11px;
+    font-weight: 900;
+    white-space: nowrap;
+    animation: login-bubble-float 4.5s ease-in-out infinite;
+  }
+  .login-greeting-one { top: 43%; left: 7%; }
+  .login-greeting-two { top: 51%; right: 6%; color: #b27c29; animation-delay: -1.8s; }
+  .login-mascot {
+    position: relative;
+    z-index: 1;
+    width: min(76%, 390px);
+    margin: auto auto 0;
+    padding-top: 25px;
+    animation: login-avi-float 5.8s ease-in-out infinite;
+  }
+  .login-mascot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 20px 19px rgba(40, 84, 88, .13));
+  }
+  .login-welcome-note {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 8px;
+    color: #786d5f;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .025em;
+  }
+  .login-welcome-note span { color: #f0b944; font-size: 17px; }
+
+  /* Login form panel */
+  .login-form-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(34px, 4.5vw, 62px);
+    background: #fff;
+  }
+  .login-form-heading { margin-bottom: 30px; }
+  .login-form-heading .form-overline {
+    margin: 0 0 10px;
+    color: #08295f;
+    font-size: 9px;
+    font-weight: 950;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .login-form-heading h2 {
+    margin: 0;
+    color: #17243b;
+    font-size: clamp(30px, 3vw, 39px);
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: -.06em;
+  }
+  .login-form-heading p:last-child {
+    margin: 11px 0 0;
+    color: #758394;
+    font-size: 12px;
+    line-height: 1.7;
+  }
+  .login-form { display: grid; gap: 20px; }
+  .login-field { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .login-field label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: #33404f;
+    font-size: 11px;
+    font-weight: 850;
+  }
+  .login-field label small {
+    color: #9aa6ae;
+    font-size: 9px;
+    font-weight: 700;
+  }
+  .login-field input {
+    width: 100%;
+    max-width: none;
+    min-height: 51px;
+    padding: 12px 14px;
+    border: 1px solid #eadcb9;
+    border-radius: 13px;
+    outline: none;
+    color: #17243b;
+    background: #fbfdfc;
+    font: inherit;
+    font-size: 13px;
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  .login-field input::placeholder { color: #a5b0b8; }
+  .login-field input:hover { border-color: #eadcb9; }
+  .login-field input:focus {
+    border-color: #08295f;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(7, 155, 145, .1);
+  }
+  .login-submit {
+    width: 100%;
+    min-height: 54px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 11px;
+    margin-top: 5px;
+    border: 0;
+    border-radius: 14px;
+    color: #fff;
+    background: linear-gradient(135deg, #08295f, #08295f);
+    box-shadow: 0 10px 22px rgba(7, 155, 145, .19);
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  .login-submit:hover {
+    background: #041b45;
+    box-shadow: 0 13px 26px rgba(7, 155, 145, .23);
+    transform: translateY(-1px);
+  }
+  .login-submit svg { width: 17px; height: 17px; }
+  .login-demo-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    margin-top: 24px;
+    padding: 14px 15px;
+    border: 1px solid #f0e6c9;
+    border-radius: 13px;
+    color: #7c6a43;
+    background: #fffbf0;
+    font-size: 10px;
+    line-height: 1.65;
+  }
+  .login-demo-note svg { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 1px; color: #d49a2d; }
+  .login-demo-note code {
+    padding: 2px 5px;
+    border-radius: 5px;
+    color: #765719;
+    background: #f8edcf;
+    font-size: 10px;
+    font-weight: 900;
+  }
+  .login-register {
+    margin: 25px 0 0;
+    color: #7b8997;
+    text-align: center;
+    font-size: 11px;
+  }
+  .login-register a {
+    color: #08295f;
+    font-weight: 900;
+    text-decoration: none;
+  }
+  .login-register a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .login-security-note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 23px;
+    padding-top: 18px;
+    border-top: 1px solid #edf2ef;
+    color: #9aa5ad;
+    font-size: 9px;
+    font-weight: 700;
+  }
+  .login-security-note svg { width: 13px; height: 13px; color: #08295f; }
+
+  @keyframes login-avi-float {
+    0%, 100% { transform: translateY(0) rotate(-.5deg); }
+    50% { transform: translateY(-9px) rotate(.5deg); }
+  }
+  @keyframes login-bubble-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  @media (max-width: 900px) {
+    .page-main.login-main { width: min(100% - 40px, 760px); }
+    .login-shell { grid-template-columns: minmax(0, .9fr) minmax(330px, 1.1fr); }
+    .login-welcome { min-height: 600px; padding: 32px 27px; }
+    .login-form-panel { padding: 38px 31px; }
+    .login-welcome h1 { font-size: 39px; }
+    .login-mascot { width: 105%; margin-left: -2.5%; }
+  }
+  @media (max-width: 700px) {
+    .page-main.login-main { width: calc(100% - 28px); margin: 20px auto 42px; }
+    .login-shell { grid-template-columns: 1fr; border-radius: 23px; }
+    .login-welcome { min-height: 0; padding: 27px 25px 13px; }
+    .login-welcome h1 { max-width: 520px; font-size: clamp(34px, 8vw, 43px); }
+    .login-welcome-copy { max-width: 520px; margin-top: 12px; font-size: 12px; }
+    .login-mascot { width: min(62%, 240px); margin: 0 auto -5px; padding-top: 8px; }
+    .login-greeting-one { top: 36%; left: 7%; }
+    .login-greeting-two { top: 46%; right: 6%; }
+    .login-welcome-note { margin-top: 0; padding-bottom: 13px; }
+    .login-form-panel { padding: 30px 25px 34px; }
+    .login-form-heading { margin-bottom: 23px; }
+  }
+  @media (max-width: 430px) {
+    .login-welcome { padding-right: 20px; padding-left: 20px; }
+    .login-form-panel { padding-right: 19px; padding-left: 19px; }
+    .login-mascot { width: min(68%, 225px); }
+    .login-greeting { min-height: 32px; padding: 0 10px; font-size: 9px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .login-mascot, .login-greeting { animation: none !important; }
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-<h1>Log In (FR-01)</h1>
-<form method="post" action="{{ url_for('users.login') }}">
-  <p>
-    <label>Email:<br>
-      <input type="email" name="email" required placeholder="elif@polyglot.example">
-    </label>
-  </p>
-  <p>
-    <label>Password:<br>
-      <input type="password" name="password" required placeholder="demo1234">
-    </label>
-  </p>
-  <button type="submit">Log In</button>
-</form>
-<p class="muted">Demo seed password for all seeded users: <code>demo1234</code></p>
-<p>Don't have an account? <a href="{{ url_for('users.register') }}">Register</a></p>
+<section class="login-shell" aria-labelledby="login-title">
+  <aside class="login-welcome">
+    <p class="login-kicker">Your language exchange community</p>
+    <h1>Good to see you <span>again.</span></h1>
+    <p class="login-welcome-copy">
+      Your next conversation is just around the corner. Pick up where you left off,
+      meet your language partners, and keep learning together.
+    </p>
+
+    <span class="login-greeting login-greeting-one" aria-hidden="true">Welcome back!</span>
+    <span class="login-greeting login-greeting-two" aria-hidden="true">Let's talk!</span>
+
+    <div class="login-mascot">
+      <img src="{{ url_for('static', filename='images/bee-mascot.webp') }}"
+           alt="Avi, the friendly PolyGlot Connect bee mascot">
+    </div>
+    <div class="login-welcome-note"><span aria-hidden="true">✦</span> Different languages. One connection.</div>
+  </aside>
+
+  <div class="login-form-panel">
+    <div class="login-form-heading">
+      <p class="form-overline">FR-01 · Account access</p>
+      <h2 id="login-title">Log In</h2>
+      <p>Sign in to continue your language exchange journey.</p>
+    </div>
+
+    <form class="login-form" method="post" action="{{ url_for('users.login') }}">
+      <div class="login-field">
+        <label for="email">Email <small>Required</small></label>
+        <input id="email" type="email" name="email" required
+               autocomplete="email">
+      </div>
+
+      <div class="login-field">
+        <label for="password">Password <small>Required</small></label>
+        <input id="password" type="password" name="password" required
+               autocomplete="current-password">
+      </div>
+
+      <button class="login-submit" type="submit">
+        Log In
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4.5 12h14m-5.5-5.5L18.5 12 13 17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </form>
+
+    <p class="login-demo-note">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 3.5 19 6v5.2c0 4.2-2.7 7.6-7 9.3-4.3-1.7-7-5.1-7-9.3V6l7-2.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M12 8v4m0 3h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <span>Demo seed password for all seeded users: <code>demo1234</code></span>
+    </p>
+
+    <p class="login-register">Don't have an account? <a href="{{ url_for('users.register') }}">Register</a></p>
+
+    <div class="login-security-note">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 3.5 19 6v5.2c0 4.2-2.7 7.6-7 9.3-4.3-1.7-7-5.1-7-9.3V6l7-2.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Welcome back to PolyGlot Connect.
+    </div>
+  </div>
+</section>
 {% endblock %}

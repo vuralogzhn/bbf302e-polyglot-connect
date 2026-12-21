@@ -1,65 +1,545 @@
 {% extends "base.html" %}
 {% block title %}Profile: {{ user.full_name }} - PolyGlot Connect{% endblock %}
 {% block content %}
-<h1>User Profile: {{ user.full_name }} (@{{ user.username }})</h1>
-<p class="muted">
-  Role: <strong>{{ user.role_name }}</strong> |
-  Status: <strong>{{ 'Active' if user.is_active else 'Inactive (Deactivated)' }}</strong> |
-  Member since: {{ user.created_at.strftime('%Y-%m-%d') if user.created_at else '-' }}
-</p>
+<style>
+  .profile-page {
+    --pc-ink: #17243b;
+    --pc-muted: #728096;
+    --pc-teal: #08295f;
+    --pc-teal-dark: #041b45;
+    --pc-mint: #fff0bf;
+    --pc-line: #eadcb9;
+    --pc-card: #ffffff;
+    width: min(100%, 1080px);
+    margin: 0 auto;
+    padding: 26px 0 54px;
+    color: var(--pc-ink);
+  }
 
-<table>
-  <tr>
-    <th>Total Sessions</th>
-    <th>Completed Sessions</th>
-    <th>Average Rating</th>
-  </tr>
-  <tr>
-    <td>{{ stats.total_sessions }}</td>
-    <td>{{ stats.completed_sessions }}</td>
-    <td>{{ stats.avg_rating if stats.avg_rating is not none else 'No reviews yet' }}</td>
-  </tr>
-</table>
+  .profile-page * { box-sizing: border-box; }
+  .profile-page a { color: inherit; }
+  .profile-page .profile-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    color: var(--pc-teal-dark);
+    font-size: .74rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .profile-page .profile-eyebrow::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #f1b94c;
+    box-shadow: 0 0 0 4px #fff2d4;
+  }
+  .profile-page .profile-heading {
+    margin: 0 0 22px;
+    color: var(--pc-ink);
+    font-size: clamp(1.8rem, 4vw, 2.55rem);
+    line-height: 1.08;
+    letter-spacing: -.045em;
+  }
+  .profile-page .profile-heading span { color: var(--pc-teal-dark); }
 
-<p style="margin-top: 1rem;">
-  <a href="{{ url_for('sessions.user_sessions', user_id=user.user_id) }}">My Sessions (FR-05)</a> |
-  <a href="{{ url_for('users.admin_users') }}">Admin Users &amp; CQ-01</a>
-</p>
+  .profile-page .profile-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(230px, .75fr);
+    gap: 18px;
+    align-items: stretch;
+    margin-bottom: 18px;
+  }
+  .profile-page .identity-card,
+  .profile-page .mascot-card,
+  .profile-page .stat-card,
+  .profile-page .edit-card {
+    border: 1px solid var(--pc-line);
+    border-radius: 22px;
+    background: var(--pc-card);
+    box-shadow: 0 12px 34px rgba(29, 45, 67, .055);
+  }
+  .profile-page .identity-card {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    min-width: 0;
+    padding: 27px;
+    background: linear-gradient(125deg, #fff4d3 0%, #fffdf7 73%);
+  }
+  .profile-page .profile-avatar {
+    display: grid;
+    flex: 0 0 82px;
+    width: 82px;
+    height: 82px;
+    place-items: center;
+    border: 5px solid #ffffff;
+    border-radius: 25px;
+    background: linear-gradient(145deg, #0b326f, #08295f);
+    box-shadow: 0 7px 20px rgba(8, 41, 95, .2);
+    color: #ffffff;
+    font-size: 2rem;
+    font-weight: 800;
+  }
+  .profile-page .identity-copy { min-width: 0; }
+  .profile-page .identity-copy h2 {
+    margin: 0 0 4px;
+    color: var(--pc-ink);
+    font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+    letter-spacing: -.035em;
+    overflow-wrap: anywhere;
+  }
+  .profile-page .identity-username { margin: 0; color: var(--pc-muted); font-size: .96rem; }
+  .profile-page .identity-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .profile-page .profile-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid #dbece6;
+    border-radius: 999px;
+    background: rgba(255,255,255,.82);
+    color: #476174;
+    font-size: .77rem;
+    font-weight: 700;
+  }
+  .profile-page .profile-badge.is-active { border-color: #c7eadb; background: #e9f8f0; color: #16734f; }
+  .profile-page .profile-badge.is-inactive { border-color: #f1d7d3; background: #fff1ef; color: #a34d44; }
+  .profile-page .mascot-card {
+    position: relative;
+    display: flex;
+    min-height: 190px;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 14px;
+    background: radial-gradient(circle at 50% 48%, #fff0bf 0%, #fff8e9 57%, #fffdf7 100%);
+  }
+  .profile-page .mascot-card::before,
+  .profile-page .mascot-card::after {
+    position: absolute;
+    border: 1px dashed rgba(8, 41, 95, .18);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+  }
+  .profile-page .mascot-card::before { width: 178px; height: 178px; }
+  .profile-page .mascot-card::after { width: 218px; height: 218px; }
+  .profile-page .mascot-card img {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 185px);
+    height: 175px;
+    object-fit: contain;
+    filter: drop-shadow(0 10px 10px rgba(75, 52, 14, .13));
+  }
+  .profile-page .mascot-note {
+    position: absolute;
+    right: 13px;
+    bottom: 11px;
+    z-index: 2;
+    padding: 5px 9px;
+    border: 1px solid #eadcb9;
+    border-radius: 999px;
+    background: rgba(255,255,255,.9);
+    color: #5f5549;
+    font-size: .68rem;
+    font-weight: 700;
+  }
 
-<h2>Edit Profile (FR-01)</h2>
-<form method="post" action="{{ url_for('users.update_profile', user_id=user.user_id) }}">
-  <p>
-    <label>Full Name:<br>
-      <input type="text" name="full_name" value="{{ user.full_name }}" required maxlength="100">
-    </label>
-  </p>
-  <p>
-    <label>Email:<br>
-      <input type="email" name="email" value="{{ user.email }}" required maxlength="255">
-    </label>
-  </p>
-  <p>
-    <label>Time Zone (IANA):<br>
-      <select name="timezone">
-        {% for tz in timezones %}
-          <option value="{{ tz }}" {% if tz == user.timezone %}selected{% endif %}>{{ tz }}</option>
+  .profile-page .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin: 18px 0;
+  }
+  .profile-page .stat-card { padding: 19px 20px; }
+  .profile-page .stat-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .profile-page .stat-label { color: var(--pc-muted); font-size: .82rem; font-weight: 700; }
+  .profile-page .stat-icon {
+    display: grid;
+    width: 35px;
+    height: 35px;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--pc-mint);
+    color: var(--pc-teal-dark);
+    font-size: 1rem;
+  }
+  .profile-page .stat-value {
+    display: block;
+    margin-top: 10px;
+    color: var(--pc-ink);
+    font-size: clamp(1.45rem, 3vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -.04em;
+    line-height: 1.15;
+  }
+  .profile-page .stat-foot { margin: 5px 0 0; color: #8a97a7; font-size: .75rem; }
+
+  .profile-page .profile-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 24px;
+  }
+  .profile-page .profile-action {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 15px;
+    border: 1px solid #d7e8e3;
+    border-radius: 12px;
+    background: #f4faf7;
+    color: #176e68;
+    font-size: .86rem;
+    font-weight: 750;
+    text-decoration: none;
+    transition: transform .16s ease, background .16s ease, border-color .16s ease;
+  }
+  .profile-page .profile-action:hover { transform: translateY(-2px); border-color: #a8d8cd; background: #fff0bf; }
+  .profile-page .profile-action.secondary { border-color: #e5e9ef; background: #ffffff; color: #526176; }
+  .profile-page .edit-card { padding: clamp(20px, 4vw, 30px); }
+  .profile-page .edit-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  .profile-page .edit-heading h2 { margin: 0 0 5px; color: var(--pc-ink); font-size: 1.35rem; letter-spacing: -.025em; }
+  .profile-page .edit-heading p { margin: 0; color: var(--pc-muted); font-size: .88rem; }
+  .profile-page .edit-tag { padding: 6px 10px; border-radius: 999px; background: #fff5df; color: #94651b; font-size: .72rem; font-weight: 800; white-space: nowrap; }
+  .profile-page .profile-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px 18px; }
+  .profile-page .profile-field { display: flex; min-width: 0; flex-direction: column; gap: 7px; }
+  .profile-page .profile-field.full-width { grid-column: 1 / -1; }
+  .profile-page .profile-field label { color: #33465d; font-size: .84rem; font-weight: 750; }
+  .profile-page .profile-field input,
+  .profile-page .profile-field select,
+  .profile-page .profile-field textarea {
+    width: 100%;
+    min-height: 46px;
+    border: 1px solid #dfe8e7;
+    border-radius: 11px;
+    outline: none;
+    background: #fbfdfc;
+    color: var(--pc-ink);
+    font: inherit;
+    font-size: .91rem;
+    padding: 11px 13px;
+    transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+  }
+  .profile-page .profile-field textarea { min-height: 104px; resize: vertical; }
+  .profile-page .profile-field input:focus,
+  .profile-page .profile-field select:focus,
+  .profile-page .profile-field textarea:focus {
+    border-color: #36b6a5;
+    background: #ffffff;
+    box-shadow: 0 0 0 4px rgba(11, 156, 145, .11);
+  }
+  .profile-page .field-help { margin: -1px 0 0; color: #8995a4; font-size: .75rem; }
+  .profile-page .form-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 22px;
+    padding-top: 19px;
+    border-top: 1px solid #edf1f0;
+  }
+  .profile-page .form-footer-note { margin: 0; color: #8793a2; font-size: .77rem; }
+  .profile-page .save-button {
+    display: inline-flex;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 11px 20px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #08295f, #08295f);
+    box-shadow: 0 7px 16px rgba(8, 127, 120, .2);
+    color: #ffffff;
+    cursor: pointer;
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 800;
+    transition: transform .16s ease, box-shadow .16s ease;
+  }
+  .profile-page .save-button:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(8, 127, 120, .25); }
+
+  .profile-page .latest-reviews-card {
+    margin-top: 18px; padding: clamp(20px, 4vw, 28px);
+    border: 1px solid var(--pc-line); border-radius: 22px;
+    background: linear-gradient(135deg, #ffffff 0%, #f7fcfa 100%);
+    box-shadow: 0 12px 34px rgba(29, 45, 67, .045);
+  }
+  .profile-page .latest-reviews-heading {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 14px; margin-bottom: 18px;
+  }
+  .profile-page .latest-reviews-heading h2 {
+    margin: 0 0 5px; color: var(--pc-ink); font-size: 1.35rem; letter-spacing: -.025em;
+  }
+  .profile-page .latest-reviews-heading p { margin: 0; color: var(--pc-muted); font-size: .88rem; }
+  .profile-page .latest-reviews-count {
+    flex: 0 0 auto; padding: 7px 11px; border: 1px solid #d7eae4;
+    border-radius: 999px; background: #eff9f5; color: #14756d;
+    font-size: .75rem; font-weight: 800;
+  }
+  .profile-page .latest-review-list {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px;
+  }
+  .profile-page .latest-review-item {
+    min-width: 0; padding: 16px; border: 1px solid #e4eeea;
+    border-radius: 16px; background: rgba(255,255,255,.9);
+  }
+  .profile-page .latest-review-top {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 8px; margin-bottom: 10px;
+  }
+  .profile-page .latest-review-author { min-width: 0; }
+  .profile-page .latest-review-author strong {
+    display: block; color: var(--pc-ink); font-size: .9rem; overflow-wrap: anywhere;
+  }
+  .profile-page .latest-review-author span {
+    display: block; margin-top: 2px; color: var(--pc-muted);
+    font-size: .75rem; overflow-wrap: anywhere;
+  }
+  .profile-page .latest-review-rating {
+    flex: 0 0 auto; padding: 5px 8px; border-radius: 999px;
+    background: #fff5df; color: #94651b; font-size: .76rem;
+    font-weight: 850; white-space: nowrap;
+  }
+  .profile-page .latest-review-comment {
+    margin: 0; color: #4f6175; font-size: .86rem; line-height: 1.55;
+    overflow-wrap: anywhere; white-space: pre-wrap;
+  }
+  .profile-page .latest-review-date {
+    display: block; margin-top: 12px; color: #8a97a7; font-size: .72rem;
+  }
+  .profile-page .latest-reviews-empty {
+    padding: 22px; border: 1px dashed #cfe4dc; border-radius: 15px;
+    background: #f7fcfa; color: #786d5f; text-align: center;
+  }
+  .profile-page .latest-reviews-empty strong {
+    display: block; margin-bottom: 4px; color: var(--pc-ink); font-size: 1rem;
+  }
+  .profile-page .latest-reviews-footer { display: flex; justify-content: flex-end; margin-top: 15px; }
+  .profile-page .latest-reviews-link {
+    display: inline-flex; align-items: center; gap: 7px; color: var(--pc-teal-dark);
+    font-size: .84rem; font-weight: 800; text-decoration: none;
+  }
+  .profile-page .latest-reviews-link:hover { text-decoration: underline; }
+  @media (max-width: 560px) {
+    .profile-page .latest-reviews-heading { flex-direction: column; }
+  }
+
+
+  @media (max-width: 720px) {
+    .profile-page { padding-top: 16px; }
+    .profile-page .profile-hero { grid-template-columns: 1fr; }
+    .profile-page .mascot-card { min-height: 145px; }
+    .profile-page .mascot-card img { height: 135px; }
+  }
+  @media (max-width: 520px) {
+    .profile-page .identity-card { align-items: flex-start; gap: 13px; padding: 18px; }
+    .profile-page .profile-avatar { flex-basis: 62px; width: 62px; height: 62px; border-radius: 19px; font-size: 1.55rem; }
+    .profile-page .stats-grid { grid-template-columns: 1fr; gap: 10px; }
+    .profile-page .stat-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+    .profile-page .stat-value { margin-top: 4px; font-size: 1.5rem; }
+    .profile-page .stat-foot { display: none; }
+    .profile-page .profile-form-grid { grid-template-columns: 1fr; }
+    .profile-page .profile-field.full-width { grid-column: auto; }
+    .profile-page .edit-heading { flex-direction: column; }
+    .profile-page .form-footer { align-items: stretch; flex-direction: column; }
+    .profile-page .save-button { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .profile-page *, .profile-page *::before, .profile-page *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  }
+</style>
+
+<div class="profile-page">
+  <p class="profile-eyebrow">PolyGlot member space</p>
+  <h1 class="profile-heading">Member profile, <span>language journey.</span></h1>
+
+  <section class="profile-hero" aria-label="Profile overview">
+    <div class="identity-card">
+      <div class="profile-avatar" aria-hidden="true">{{ user.full_name[:1]|upper if user.full_name else '?' }}</div>
+      <div class="identity-copy">
+        <h2>{{ user.full_name }}</h2>
+        <p class="identity-username">@{{ user.username }}</p>
+        <div class="identity-badges">
+          <span class="profile-badge">{{ user.role_name }}</span>
+          <span class="profile-badge {{ 'is-active' if user.is_active else 'is-inactive' }}">
+            <span aria-hidden="true">{{ '●' if user.is_active else '○' }}</span>
+            {{ 'Active' if user.is_active else 'Inactive (Deactivated)' }}
+          </span>
+          <span class="profile-badge">Member since {{ user.created_at.strftime('%Y-%m-%d') if user.created_at else '-' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="mascot-card" aria-label="Avi, the PolyGlot Connect bee mascot">
+      <img src="{{ url_for('static', filename='images/bee-mascot.webp') }}" alt="Avi, the friendly PolyGlot Connect bee mascot">
+      <span class="mascot-note">Ready for your next conversation?</span>
+    </div>
+  </section>
+
+  <section class="stats-grid" aria-label="Member activity statistics">
+    <article class="stat-card">
+      <div>
+        <div class="stat-topline">
+          <span class="stat-label">Total Sessions</span>
+          <span class="stat-icon" aria-hidden="true">◷</span>
+        </div>
+        <strong class="stat-value">{{ stats.total_sessions }}</strong>
+        <p class="stat-foot">All your arranged sessions</p>
+      </div>
+    </article>
+    <article class="stat-card">
+      <div>
+        <div class="stat-topline">
+          <span class="stat-label">Completed Sessions</span>
+          <span class="stat-icon" aria-hidden="true">✓</span>
+        </div>
+        <strong class="stat-value">{{ stats.completed_sessions }}</strong>
+        <p class="stat-foot">Conversations completed</p>
+      </div>
+    </article>
+    <article class="stat-card">
+      <div>
+        <div class="stat-topline">
+          <span class="stat-label">Average Rating</span>
+          <span class="stat-icon" aria-hidden="true">☆</span>
+        </div>
+        <strong class="stat-value">{{ stats.avg_rating if stats.avg_rating is not none else '—' }}</strong>
+        <p class="stat-foot">{{ 'Community feedback' if stats.avg_rating is not none else 'No reviews yet' }}</p>
+      </div>
+    </article>
+  </section>
+
+  {% if session.get('user_id') %}
+    <nav class="profile-actions" aria-label="Profile shortcuts">
+      <a class="profile-action" href="{{ url_for('sessions.user_sessions', user_id=session['user_id']) }}">
+        <span aria-hidden="true">◷</span> My Sessions (FR-05) <span aria-hidden="true">→</span>
+      </a>
+      <a class="profile-action secondary" href="{{ url_for('languages.user_languages', user_id=session['user_id']) }}">
+        <span aria-hidden="true">文</span> My Languages (FR-03) <span aria-hidden="true">→</span>
+      </a>
+      <a class="profile-action secondary" href="{{ url_for('reviews.my_reports', user_id=session['user_id']) }}">
+        <span aria-hidden="true">⚑</span> My Reports (FR-09) <span aria-hidden="true">→</span>
+      </a>
+      {% if session.get('role') == 'Admin' %}
+        <a class="profile-action secondary" href="{{ url_for('users.admin_users') }}">
+          <span aria-hidden="true">▦</span> Admin Users &amp; CQ-01 <span aria-hidden="true">→</span>
+        </a>
+        <a class="profile-action secondary" href="{{ url_for('reviews.admin_reports') }}">
+          <span aria-hidden="true">⚑</span> Admin Reports (FR-10) <span aria-hidden="true">→</span>
+        </a>
+        <a class="profile-action secondary" href="{{ url_for('languages.list_languages') }}">
+          <span aria-hidden="true">文</span> Language Catalogue (FR-02) <span aria-hidden="true">→</span>
+        </a>
+      {% endif %}
+    </nav>
+  {% endif %}
+
+  {% if session.get('user_id') == user.user_id %}
+  <section class="edit-card" aria-labelledby="edit-profile-heading">
+    <div class="edit-heading">
+      <div>
+        <p class="profile-eyebrow">Account settings</p>
+        <h2 id="edit-profile-heading">Edit your profile</h2>
+        <p>Keep your details up to date so your language partners can get to know you.</p>
+      </div>
+      <span class="edit-tag">FR-01 · Profile</span>
+    </div>
+
+    <form method="post" action="{{ url_for('users.update_profile', user_id=user.user_id) }}">
+      <div class="profile-form-grid">
+        <div class="profile-field">
+          <label for="profile-full-name">Full Name</label>
+          <input id="profile-full-name" type="text" name="full_name" value="{{ user.full_name }}" required maxlength="100">
+        </div>
+        <div class="profile-field">
+          <label for="profile-email">Email</label>
+          <input id="profile-email" type="email" name="email" value="{{ user.email }}" required maxlength="255">
+        </div>
+        <div class="profile-field full-width">
+          <label for="profile-timezone">Time zone</label>
+          <select id="profile-timezone" name="timezone">
+            {% for tz in timezones %}
+              <option value="{{ tz }}" {% if tz == user.timezone %}selected{% endif %}>{{ tz }}</option>
+            {% endfor %}
+            {% if user.timezone not in timezones %}
+              <option value="{{ user.timezone }}" selected>{{ user.timezone }}</option>
+            {% endif %}
+          </select>
+          <p class="field-help">Choose the time zone you normally use. Availability and session times will be displayed in this zone.</p>
+        </div>
+        <div class="profile-field full-width">
+          <label for="profile-bio">Bio</label>
+          <textarea id="profile-bio" name="bio" rows="3">{{ user.bio or '' }}</textarea>
+        </div>
+        <div class="profile-field full-width">
+          <label for="profile-new-password">New Password (leave blank to keep current)</label>
+          <input id="profile-new-password" type="password" name="new_password" minlength="6" autocomplete="new-password">
+          <p class="field-help">Only enter a password here when you want to change it.</p>
+        </div>
+      </div>
+      <div class="form-footer">
+        <p class="form-footer-note">Your profile details help partners recognise and connect with you.</p>
+        <button class="save-button" type="submit"><span aria-hidden="true">✓</span> Save Changes</button>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+
+  <section class="latest-reviews-card" aria-labelledby="latest-reviews-heading">
+    <div class="latest-reviews-heading">
+      <div>
+        <p class="profile-eyebrow">Community feedback</p>
+        <h2 id="latest-reviews-heading">Latest reviews</h2>
+        <p>The three most recent reviews received by {{ user.full_name }}.</p>
+      </div>
+      <span class="latest-reviews-count">{{ latest_reviews|length }} recent {{ 'review' if latest_reviews|length == 1 else 'reviews' }}</span>
+    </div>
+
+    {% if latest_reviews %}
+      <div class="latest-review-list">
+        {% for review in latest_reviews %}
+          <article class="latest-review-item">
+            <div class="latest-review-top">
+              <div class="latest-review-author">
+                <strong>{{ review.reviewer_name }}</strong>
+                <span>@{{ review.reviewer_username }}</span>
+              </div>
+              <span class="latest-review-rating" aria-label="{{ review.rating }} out of 5 stars">★ {{ review.rating }}/5</span>
+            </div>
+            <p class="latest-review-comment">{{ review.comment if review.comment else 'No written comment.' }}</p>
+            <time class="latest-review-date" datetime="{{ review.created_at.isoformat() if review.created_at else '' }}">
+              {{ review.created_at.strftime('%b %d, %Y') if review.created_at else 'Date unavailable' }} · Session #{{ review.session_id }}
+            </time>
+          </article>
         {% endfor %}
-        {% if user.timezone not in timezones %}
-          <option value="{{ user.timezone }}" selected>{{ user.timezone }}</option>
-        {% endif %}
-      </select>
-    </label>
-  </p>
-  <p>
-    <label>Bio:<br>
-      <textarea name="bio" rows="3" cols="50">{{ user.bio or '' }}</textarea>
-    </label>
-  </p>
-  <p>
-    <label>New Password (leave blank to keep current):<br>
-      <input type="password" name="new_password" minlength="6">
-    </label>
-  </p>
-  <button type="submit">Save Changes</button>
-</form>
+      </div>
+    {% else %}
+      <div class="latest-reviews-empty">
+        <strong>No reviews yet</strong>
+        This profile hasn't received any reviews.
+      </div>
+    {% endif %}
+
+    <div class="latest-reviews-footer">
+      <a class="latest-reviews-link" href="{{ url_for('reviews.user_reviews', user_id=user.user_id) }}">View all reviews <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+</div>
 {% endblock %}

@@ -4,118 +4,397 @@
 
 {% block content %}
 <style>
-  .notes-page { max-width: 900px; margin: 1.5rem auto; }
-  .notes-page .page-heading { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; }
-  .notes-page .page-heading h1 { margin-bottom: .35rem; }
-  .notes-page .muted { color: #667085; }
-  .notes-page .page-actions { display: flex; gap: .55rem; flex-wrap: wrap; }
-  .notes-page .action-link { display: inline-block; padding: .5rem .75rem; border: 1px solid #cbd5e1; border-radius: 8px; color: #1f2937; text-decoration: none; background: #fff; }
-  .notes-page .action-link:hover { background: #f8fafc; }
-  .notes-page .selected-session { margin: 1rem 0; padding: 1rem; border: 1px solid #d8e4ff; border-radius: 11px; background: #f3f7ff; }
-  .notes-page .selected-session h2 { margin: 0 0 .35rem; font-size: 1.05rem; }
-  .notes-page .note-form { margin: 1rem 0 1.35rem; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 11px; background: #fff; }
-  .notes-page .note-form textarea, .notes-page .note-card textarea { display: block; box-sizing: border-box; width: 100%; min-height: 110px; padding: .75rem; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; resize: vertical; }
-  .notes-page button { padding: .55rem .85rem; border: 1px solid #294b91; border-radius: 8px; background: #294b91; color: #fff; font: inherit; cursor: pointer; }
-  .notes-page button:hover { background: #203d79; }
-  .notes-page .delete-button { border-color: #b42318; background: #fff; color: #b42318; }
-  .notes-page .delete-button:hover { background: #fff5f4; }
-  .notes-page .notes-list { display: grid; gap: 1rem; margin-top: 1rem; }
-  .notes-page .note-card { padding: 1rem; border: 1px solid #e2e8f0; border-radius: 11px; background: #fff; }
-  .notes-page .note-card-header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap; margin-bottom: .75rem; }
-  .notes-page .note-card-header h2 { margin: 0 0 .25rem; font-size: 1.05rem; }
-  .notes-page .note-meta { margin: 0; color: #667085; font-size: .84rem; }
-  .notes-page .note-content { margin: .7rem 0 1rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .notes-page .note-actions { display: flex; gap: .55rem; flex-wrap: wrap; margin-top: .65rem; }
-  .notes-page .empty-state { padding: 2rem 1rem; border: 1px dashed #cbd5e1; border-radius: 11px; text-align: center; }
-  .notes-page .empty-state h2 { margin-top: 0; }
-  @media (max-width: 600px) {
-    .notes-page .note-card { padding: .85rem; }
+  .session-notes-page {
+    --sn-ink: #17243b;
+    --sn-muted: #786d5f;
+    --sn-line: #eadcb9;
+    --sn-teal: #08295f;
+    --sn-teal-dark: #041b45;
+    --sn-mint: #fff8e9;
+    --sn-paper: #fffefa;
+    max-width: 1080px;
+    margin: 1.4rem auto 3rem;
+    color: var(--sn-ink);
+  }
+
+  .session-notes-page * { box-sizing: border-box; }
+  .session-notes-page .sn-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+  .session-notes-page .sn-eyebrow {
+    margin: 0 0 .45rem;
+    color: var(--sn-teal-dark);
+    font-size: .74rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .session-notes-page .sn-heading h1 {
+    margin: 0;
+    color: var(--sn-ink);
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    letter-spacing: -.045em;
+    line-height: 1.08;
+  }
+  .session-notes-page .sn-subtitle {
+    max-width: 620px;
+    margin: .55rem 0 0;
+    color: var(--sn-muted);
+    line-height: 1.6;
+  }
+  .session-notes-page .sn-actions,
+  .session-notes-page .sn-button-row {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    flex-wrap: wrap;
+  }
+  .session-notes-page .sn-link,
+  .session-notes-page .sn-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-height: 40px;
+    padding: .62rem .9rem;
+    border: 1px solid var(--sn-teal);
+    border-radius: 12px;
+    background: var(--sn-teal);
+    color: #fff;
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background .18s ease, border-color .18s ease, transform .18s ease;
+  }
+  .session-notes-page .sn-link:hover { background: var(--sn-teal-dark); border-color: var(--sn-teal-dark); }
+  .session-notes-page .sn-button:hover { background: #f4faf7; border-color: #b8d7cb; }
+  .session-notes-page .sn-button-primary {
+    border-color: var(--sn-teal);
+    background: var(--sn-teal);
+    color: #fff;
+  }
+  .session-notes-page .sn-button-primary:hover { background: var(--sn-teal-dark); border-color: var(--sn-teal-dark); }
+  .session-notes-page .sn-button-danger {
+    border-color: #f0d4d0;
+    background: #fff;
+    color: #b5473c;
+  }
+  .session-notes-page .sn-button-danger:hover { background: #fff5f3; border-color: #e8b9b1; }
+  .session-notes-page .sn-privacy {
+    display: flex;
+    align-items: flex-start;
+    gap: .8rem;
+    margin: 0 0 1.15rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid #fff0bf;
+    border-radius: 16px;
+    background: #f3faf6;
+    color: #48675e;
+  }
+  .session-notes-page .sn-privacy-icon {
+    display: grid;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border-radius: 11px;
+    background: #fff0bf;
+    color: var(--sn-teal-dark);
+    font-size: 1.1rem;
+  }
+  .session-notes-page .sn-privacy strong { display: block; margin-bottom: .15rem; color: #28594e; }
+  .session-notes-page .sn-privacy p { margin: 0; font-size: .88rem; line-height: 1.5; }
+  .session-notes-page .sn-selected-session {
+    margin: 0 0 1rem;
+    padding: 1.1rem 1.2rem;
+    border: 1px solid #eadcb9;
+    border-radius: 17px;
+    background: linear-gradient(120deg, #fff8e9, #fffdf7);
+  }
+  .session-notes-page .sn-session-list { display: grid; gap: .8rem; }
+  .session-notes-page .sn-session-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 1rem 1.2rem;
+    border: 1px solid var(--sn-line);
+    border-radius: 17px;
+    background: #fff;
+    box-shadow: 0 5px 20px rgba(31, 58, 49, .035);
+  }
+  .session-notes-page .sn-session-row h2 { margin: 0 0 .25rem; color: var(--sn-ink); font-size: 1.05rem; }
+  .session-notes-page .sn-session-row p { margin: .18rem 0 0; color: var(--sn-muted); font-size: .84rem; line-height: 1.45; }
+  .session-notes-page .sn-session-row .sn-link { flex: 0 0 auto; }
+  .session-notes-page .sn-selected-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .8rem;
+    flex-wrap: wrap;
+  }
+  .session-notes-page .sn-selected-session h2 { margin: 0; font-size: 1.08rem; color: var(--sn-ink); }
+  .session-notes-page .sn-session-meta { margin: .35rem 0 0; color: var(--sn-muted); font-size: .86rem; }
+  .session-notes-page .sn-status {
+    display: inline-flex;
+    align-items: center;
+    padding: .28rem .62rem;
+    border-radius: 999px;
+    background: #fff0bf;
+    color: #28745e;
+    font-size: .75rem;
+    font-weight: 800;
+  }
+  .session-notes-page .sn-compose {
+    margin: 0 0 1.5rem;
+    padding: 1.25rem;
+    border: 1px solid var(--sn-line);
+    border-radius: 18px;
+    background: var(--sn-paper);
+    box-shadow: 0 8px 28px rgba(31, 58, 49, .045);
+  }
+  .session-notes-page .sn-compose h2 { margin: 0; color: var(--sn-ink); font-size: 1.15rem; }
+  .session-notes-page .sn-add-note { margin: 0 0 1rem; }
+  .session-notes-page .sn-add-note > summary { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: .65rem 1rem; border-radius: 11px; background: var(--sn-teal); color: #fff; font-size: .9rem; font-weight: 800; cursor: pointer; list-style: none; }
+  .session-notes-page .sn-add-note > summary::-webkit-details-marker { display: none; }
+  .session-notes-page .sn-add-note > summary:hover { background: var(--sn-teal-dark); }
+  .session-notes-page .sn-add-note[open] > summary { margin-bottom: .85rem; }
+  .session-notes-page .sn-compose-intro { margin: .35rem 0 .9rem; color: var(--sn-muted); font-size: .9rem; line-height: 1.5; }
+  .session-notes-page .sn-field-label { display: block; margin: 0 0 .45rem; color: #42566b; font-size: .86rem; font-weight: 750; }
+  .session-notes-page textarea {
+    display: block;
+    width: 100%;
+    min-height: 125px;
+    padding: .9rem 1rem;
+    border: 1px solid #eadcb9;
+    border-radius: 13px;
+    background: #fff;
+    color: var(--sn-ink);
+    font: inherit;
+    line-height: 1.55;
+    resize: vertical;
+    outline: none;
+    transition: border-color .18s ease, box-shadow .18s ease;
+  }
+  .session-notes-page textarea:focus {
+    border-color: #75bdb0;
+    box-shadow: 0 0 0 3px rgba(7, 143, 134, .11);
+  }
+  .session-notes-page .sn-compose-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .8rem;
+    flex-wrap: wrap;
+    margin-top: .8rem;
+  }
+  .session-notes-page .sn-helper { margin: 0; color: var(--sn-muted); font-size: .8rem; }
+  .session-notes-page .sn-section-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .8rem;
+    margin: 1.35rem 0 .75rem;
+  }
+  .session-notes-page .sn-section-heading h2 { margin: 0; color: var(--sn-ink); font-size: 1.2rem; }
+  .session-notes-page .sn-section-heading span { color: var(--sn-muted); font-size: .82rem; }
+  .session-notes-page .sn-notes-list { display: grid; gap: .9rem; }
+  .session-notes-page .sn-note-card {
+    padding: 1.15rem 1.2rem;
+    border: 1px solid var(--sn-line);
+    border-radius: 17px;
+    background: #fff;
+    box-shadow: 0 5px 20px rgba(31, 58, 49, .035);
+  }
+  .session-notes-page .sn-note-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding-bottom: .8rem;
+    border-bottom: 1px solid #edf2ef;
+  }
+  .session-notes-page .sn-note-header h3 { margin: 0 0 .25rem; color: var(--sn-ink); font-size: 1rem; }
+  .session-notes-page .sn-note-meta { margin: .18rem 0 0; color: var(--sn-muted); font-size: .79rem; line-height: 1.45; }
+  .session-notes-page .sn-note-content {
+    margin: .95rem 0 1rem;
+    color: #435468;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .session-notes-page .sn-note-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .7rem;
+    flex-wrap: wrap;
+    padding-top: .75rem;
+    border-top: 1px solid #edf2ef;
+  }
+  .session-notes-page details { flex: 1 1 250px; }
+  .session-notes-page summary { color: var(--sn-teal-dark); font-size: .88rem; font-weight: 750; cursor: pointer; }
+  .session-notes-page .sn-edit-form { margin-top: .8rem; }
+  .session-notes-page .sn-edit-form textarea { min-height: 105px; }
+  .session-notes-page .sn-delete-form { margin: 0; }
+  .session-notes-page .sn-empty {
+    padding: 2.3rem 1.25rem;
+    border: 1px dashed #c8ddd4;
+    border-radius: 18px;
+    background: #fbfefc;
+    text-align: center;
+  }
+  .session-notes-page .sn-empty-icon {
+    display: grid;
+    width: 54px;
+    height: 54px;
+    margin: 0 auto .8rem;
+    place-items: center;
+    border-radius: 17px;
+    background: #e9f6ef;
+    color: var(--sn-teal-dark);
+    font-size: 1.5rem;
+  }
+  .session-notes-page .sn-empty h2 { margin: 0 0 .35rem; color: var(--sn-ink); font-size: 1.12rem; }
+  .session-notes-page .sn-empty p { max-width: 520px; margin: 0 auto .9rem; color: var(--sn-muted); line-height: 1.55; }
+  @media (max-width: 640px) {
+    .session-notes-page { margin-top: .8rem; }
+    .session-notes-page .sn-compose,
+    .session-notes-page .sn-note-card { padding: 1rem; }
+    .session-notes-page .sn-note-controls { align-items: flex-start; flex-direction: column; }
+    .session-notes-page .sn-delete-form { align-self: flex-start; }
   }
 </style>
 
-<div class="notes-page">
-  <div class="page-heading">
+<div class="session-notes-page">
+  <header class="sn-heading">
     <div>
+      <p class="sn-eyebrow">Your private learning journal</p>
       <h1>My Session Notes</h1>
-      <p class="muted">Private study notes are visible only to their author.</p>
+      <p class="sn-subtitle">Keep useful vocabulary, corrections and conversation ideas in one place. Your notes are private to you.</p>
     </div>
-    <div class="page-actions">
-      <a class="action-link" href="{{ url_for('sessions.user_sessions', user_id=current_user.user_id) }}">My Sessions</a>
-      <a class="action-link" href="{{ url_for('messages.inbox') }}">Messages</a>
+    <nav class="sn-actions" aria-label="Session note navigation">
+      <a class="sn-link" href="{{ url_for('sessions.user_sessions', user_id=current_user.user_id) }}">My Sessions</a>
+      <a class="sn-link" href="{{ url_for('messages.inbox') }}">Messages</a>
+    </nav>
+  </header>
+
+  <aside class="sn-privacy">
+    <span class="sn-privacy-icon" aria-hidden="true">▣</span>
+    <div>
+      <strong>Your notes stay yours</strong>
+      <p>These are private study notes visible only to their author. Your conversation partner cannot view or edit them.</p>
     </div>
-  </div>
+  </aside>
 
   {% if selected_session %}
-    <section class="selected-session">
-      <h2>Session with {{ selected_session.partner_name }}</h2>
-      <p class="muted">
-        Session #{{ selected_session.session_id }} · {{ selected_session.status }} ·
-        Agreed timezone: {{ selected_session.timezone }}
-      </p>
+    <section class="sn-selected-session" aria-label="Selected session">
+      <div class="sn-selected-top">
+        <h2>Session with {{ selected_session.partner_name }}</h2>
+        <span class="sn-status">{{ selected_session.status }}</span>
+      </div>
+      <p class="sn-session-meta">Session #{{ selected_session.session_id }} · Agreed timezone: {{ selected_session.timezone }}</p>
     </section>
 
-    <form class="note-form" method="post" action="{{ url_for('messages.create_session_note', session_id=selected_session.session_id) }}">
-      <h2>Create a note for this session</h2>
-      <label for="new-note" class="muted">Your private note</label>
-      <textarea id="new-note" name="content" required maxlength="10000" placeholder="Write down vocabulary, corrections, useful expressions, or topics to practise next time..."></textarea>
-      <p><button type="submit">Save Note</button></p>
-    </form>
-  {% else %}
-    <p class="muted">Showing notes you authored across your sessions. To create a note, open the notes page for one of your sessions.</p>
-  {% endif %}
+    <details class="sn-add-note" {% if not notes %}open{% endif %}>
+      <summary>＋ Add session note</summary>
+      <form class="sn-compose" method="post" action="{{ url_for('messages.create_session_note', session_id=selected_session.session_id) }}">
+        <h2>{% if notes %}Create another note for this session{% else %}Create your first note for this session{% endif %}</h2>
+        <p class="sn-compose-intro">Keep each learning point in its own note. Your notes are private to you.</p>
+        <label class="sn-field-label" for="new-note">Your private note</label>
+        <textarea id="new-note" name="content" required maxlength="10000" placeholder="What did you learn in this conversation? Write your notes here..."></textarea>
+        <div class="sn-compose-footer">
+          <p class="sn-helper">Up to 10,000 characters per note · Maximum 50 notes per session.</p>
+          <button class="sn-button sn-button-primary" type="submit">Save Note</button>
+        </div>
+      </form>
+    </details>
 
-  {% if notes %}
-    <div class="notes-list">
-      {% for note in notes %}
-        <article class="note-card" data-note-id="{{ note.note_id }}">
-          <header class="note-card-header">
-            <div>
-              {% if selected_session %}
-                <h2>Session with {{ selected_session.partner_name }}</h2>
-                <p class="note-meta">Session #{{ note.session_id }} · {{ selected_session.status }}</p>
-              {% else %}
-                <h2>Session with {{ note.partner_name }}</h2>
-                <p class="note-meta">Session #{{ note.session_id }} · {{ note.session_status }}</p>
-              {% endif %}
-              <p class="note-meta">
-                Created {{ note.created_at_local.strftime('%d %b %Y, %H:%M') if note.created_at_local else 'time unavailable' }}
-              </p>
-              {% if note.updated_at_local %}
-                <p class="note-meta">Last edited {{ note.updated_at_local.strftime('%d %b %Y, %H:%M') }}</p>
-              {% endif %}
-            </div>
-            <a class="action-link" href="{{ url_for('messages.session_notes', session_id=note.session_id) }}">Open Session Notes</a>
-          </header>
-
-          <p class="note-content">{{ note.content }}</p>
-
-          <details>
-            <summary>Edit this note</summary>
-            <form method="post" action="{{ url_for('messages.update_session_note', note_id=note.note_id) }}" style="margin-top:.75rem;">
-              <label for="note-{{ note.note_id }}" class="muted">Updated content</label>
-              <textarea id="note-{{ note.note_id }}" name="content" required maxlength="10000">{{ note.content }}</textarea>
-              <div class="note-actions">
-                <button type="submit">Save Changes</button>
+    {% if notes %}
+      <div class="sn-section-heading">
+        <h2>Notes for this session</h2>
+        <span>{{ notes|length }} private note{% if notes|length != 1 %}s{% endif %}</span>
+      </div>
+      <div class="sn-notes-list">
+        {% for note in notes %}
+          <article class="sn-note-card" data-note-id="{{ note.note_id }}">
+            <header class="sn-note-header">
+              <div>
+                <h3>Session with {{ selected_session.partner_name }}</h3>
+                <p class="sn-note-meta">Session #{{ note.session_id }} · {{ selected_session.status }}</p>
+                <p class="sn-note-meta">Created {{ note.created_at_local.strftime('%d %b %Y, %H:%M') if note.created_at_local else 'time unavailable' }}</p>
+                {% if note.updated_at_local %}
+                  <p class="sn-note-meta">Last edited {{ note.updated_at_local.strftime('%d %b %Y, %H:%M') }}</p>
+                {% endif %}
               </div>
-            </form>
-          </details>
+            </header>
 
-          <form method="post" action="{{ url_for('messages.delete_session_note', note_id=note.note_id) }}" onsubmit="return confirm('Delete this private note? This cannot be undone.');" style="margin-top:.65rem;">
-            <button class="delete-button" type="submit">Delete Note</button>
-          </form>
-        </article>
-      {% endfor %}
-    </div>
+            <p class="sn-note-content">{{ note.content }}</p>
+
+            <div class="sn-note-controls">
+              <details>
+                <summary>Edit this note</summary>
+                <form class="sn-edit-form" method="post" action="{{ url_for('messages.update_session_note', note_id=note.note_id) }}">
+                  <label class="sn-field-label" for="note-{{ note.note_id }}">Updated content</label>
+                  <textarea id="note-{{ note.note_id }}" name="content" required maxlength="10000">{{ note.content }}</textarea>
+                  <div class="sn-button-row" style="margin-top:.65rem;">
+                    <button class="sn-button sn-button-primary" type="submit">Save Changes</button>
+                  </div>
+                </form>
+              </details>
+
+              <form class="sn-delete-form" method="post" action="{{ url_for('messages.delete_session_note', note_id=note.note_id) }}" onsubmit="return confirm('Delete this private note? This cannot be undone.');">
+                <button class="sn-button sn-button-danger" type="submit">Delete Note</button>
+              </form>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <section class="sn-empty">
+        <div class="sn-empty-icon" aria-hidden="true">✎</div>
+        <h2>No notes for this session yet</h2>
+        <p>Write your first private learning note using the form above.</p>
+      </section>
+    {% endif %}
+
+    <p style="margin-top:1rem;"><a class="sn-link" href="{{ url_for('messages.list_session_notes') }}">← Back to sessions with notes</a></p>
   {% else %}
-    <section class="empty-state">
-      <h2>No notes yet</h2>
-      {% if selected_session %}
-        <p class="muted">You have not written a note for this session. Use the form above to create one.</p>
-      {% else %}
-        <p class="muted">Your private study notes will appear here after you create them from a session.</p>
-        <a class="action-link" href="{{ url_for('sessions.user_sessions', user_id=current_user.user_id) }}">Go to My Sessions</a>
-      {% endif %}
-    </section>
+    <div class="sn-section-heading" style="margin-top:.25rem;">
+      <h2>Sessions with notes</h2>
+      <span>Open a session to view and manage your notes</span>
+    </div>
+
+    {% if sessions_with_notes %}
+      <div class="sn-session-list">
+        {% for note_session in sessions_with_notes %}
+          <article class="sn-session-row">
+            <div>
+              <h2>Session with {{ note_session.partner_name }}</h2>
+              <p>Session #{{ note_session.session_id }} · {{ note_session.status }}</p>
+              <p>Session made at {{ note_session.created_at_local.strftime('%d %b %Y, %H:%M') if note_session.created_at_local else 'time unavailable' }}</p>
+            </div>
+            <a class="sn-link" href="{{ url_for('messages.session_notes', session_id=note_session.session_id) }}">Open Session Notes</a>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <section class="sn-empty">
+        <div class="sn-empty-icon" aria-hidden="true">✎</div>
+        <h2>No sessions with notes yet</h2>
+        <p>When you write a private note for a session, that session will appear here. Your notes remain visible only to you.</p>
+        <a class="sn-link" href="{{ url_for('sessions.user_sessions', user_id=current_user.user_id) }}">Go to My Sessions</a>
+      </section>
+    {% endif %}
   {% endif %}
 </div>
 {% endblock %}

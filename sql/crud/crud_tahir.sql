@@ -50,7 +50,13 @@ SELECT m.message_id,
        sender.full_name AS sender_name,
        m.receiver_id,
        receiver.full_name AS receiver_name,
-       m.content,
+       CASE
+           WHEN m.deleted_at IS NOT NULL
+               THEN 'This message was deleted by the user.'
+           ELSE m.content
+       END AS content,
+       (m.deleted_at IS NOT NULL) AS is_deleted,
+       m.deleted_at,
        m.sent_at
 FROM Messages AS m
 JOIN eligible_pair AS ep
@@ -61,6 +67,29 @@ JOIN Users AS sender
 JOIN Users AS receiver
   ON receiver.user_id = m.receiver_id
 ORDER BY m.sent_at ASC, m.message_id ASC;
+
+
+
+-- Soft-delete the latest Tahir CRUD demo message.
+-- The row remains in the conversation history; the original text is cleared.
+WITH demo_message AS (
+    SELECT m.message_id, m.sender_id, m.receiver_id
+    FROM Messages AS m
+    WHERE m.content LIKE '[Tahir CRUD demo]%'
+      AND m.deleted_at IS NULL
+    ORDER BY m.message_id DESC
+    LIMIT 1
+)
+UPDATE Messages AS m
+SET content = NULL,
+    deleted_at = CURRENT_TIMESTAMP
+FROM demo_message AS dm
+WHERE m.message_id = dm.message_id
+  AND m.sender_id = dm.sender_id
+  AND m.receiver_id = dm.receiver_id
+  AND m.deleted_at IS NULL
+RETURNING m.message_id, m.sender_id, m.receiver_id,
+          m.content, m.deleted_at, m.sent_at;
 
 WITH eligible_session AS (
     SELECT s.session_id,

@@ -1,0 +1,349 @@
+/* PolyGlot Connect — ITU navy & honey bee theme */
+:root {
+  color-scheme: light;
+  --brand-navy: #08295f;
+  --brand-navy-deep: #041b45;
+  --brand-honey: #f5c542;
+  --brand-honey-dark: #d79a0b;
+  --brand-honey-soft: #fff0bf;
+  --brand-cream: #fff8e9;
+  --brand-paper: #fffdf7;
+  --brand-ink: #17243b;
+  --brand-muted: #786d5f;
+  --brand-line: #eadcb9;
+}
+
+html, body { background: var(--brand-cream); color: var(--brand-ink); }
+.site-header {
+  background: var(--brand-navy) !important;
+  border-bottom-color: var(--brand-navy-deep) !important;
+  box-shadow: 0 8px 24px rgba(4, 27, 69, .12);
+}
+.brand { color: #fff !important; }
+.brand-mark { width: 54px !important; height: 54px !important; }
+.brand-mark img {
+  display: block; width: 54px; height: 54px; object-fit: contain;
+  border-radius: 10px; box-shadow: 0 3px 12px rgba(0,0,0,.12);
+}
+.brand-copy strong { color: #fff !important; letter-spacing: -.045em !important; }
+.brand-copy small { color: #f7d978 !important; letter-spacing: .16em !important; }
+.primary-nav a { color: #fff8e9 !important; }
+.primary-nav a:hover { color: var(--brand-navy) !important; background: rgba(255, 245, 213, .96) !important; }
+.primary-nav a.nav-cta {
+  color: var(--brand-navy) !important;
+  background: linear-gradient(135deg, #ffdc73, var(--brand-honey)) !important;
+  box-shadow: 0 7px 18px rgba(245, 197, 66, .22) !important;
+}
+.primary-nav a.nav-cta:hover { color: var(--brand-navy-deep) !important; background: #ffe69a !important; }
+.page-main { color: var(--brand-ink); }
+.site-footer { background: #fffdf7 !important; border-top-color: var(--brand-line) !important; }
+.footer-inner { color: #786d5f !important; }
+.footer-brand { color: var(--brand-navy) !important; }
+.footer-brand-group { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
+.footer-bee {
+  display: block; width: 52px; height: 52px; object-fit: contain;
+  border-radius: 50%; background: #faeddb;
+  box-shadow: 0 4px 14px rgba(58, 39, 16, .08);
+}
+/* Homepage uses the sunglasses bee, while interior pages get the smaller bee in the footer. */
+.home-main ~ .site-footer .footer-bee { display: none; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible { outline: 3px solid rgba(245, 197, 66, .72) !important; outline-offset: 3px; }
+input:focus, select:focus, textarea:focus { border-color: #d79a0b !important; box-shadow: 0 0 0 3px rgba(245, 197, 66, .18) !important; }
+
+/* Repoint the palette tokens used by the page-specific template styles. */
+body [class] {
+  --teal: #08295f !important;
+  --teal-dark: #041b45 !important;
+  --teal-soft: #fff0bf !important;
+  --gold: #f5c542 !important;
+  --coral: #d79a0b !important;
+  --paper: #fffdf7 !important;
+  --page: #fff8e9 !important;
+  --line: #eadcb9 !important;
+  --ink: #17243b !important;
+  --muted: #786d5f !important;
+  --card-orb: rgba(245, 197, 66, .22) !important;
+  --pc-teal: #08295f !important;
+  --pc-teal-dark: #041b45 !important;
+  --pc-mint: #fff0bf !important;
+  --pc-soft: #fff0bf !important;
+  --pc-line: #eadcb9 !important;
+  --pc-ink: #17243b !important;
+  --pc-muted: #786d5f !important;
+  --sn-teal: #08295f !important;
+  --sn-teal-dark: #041b45 !important;
+  --sn-mint: #fff0bf !important;
+  --sn-paper: #fffdf7 !important;
+  --sn-line: #eadcb9 !important;
+  --sn-ink: #17243b !important;
+  --sn-muted: #786d5f !important;
+  --sess-teal: #08295f !important;
+  --sess-teal-dark: #041b45 !important;
+  --sess-soft: #fff0bf !important;
+  --sess-line: #eadcb9 !important;
+  --sess-ink: #17243b !important;
+  --sess-muted: #786d5f !important;
+  --pd-teal: #08295f !important;
+  --pd-teal-dark: #041b45 !important;
+  --pd-mint: #fff0bf !important;
+  --pd-line: #eadcb9 !important;
+  --pd-ink: #17243b !important;
+  --pd-muted: #786d5f !important;
+  --pd-card: #fffdf7 !important;
+  --partner-teal: #08295f !important;
+  --partner-teal-dark: #041b45 !important;
+  --partner-mint: #fff0bf !important;
+  --partner-line: #eadcb9 !important;
+  --partner-ink: #17243b !important;
+  --partner-muted: #786d5f !important;
+  --lang-teal: #08295f !important;
+  --lang-teal-dark: #041b45 !important;
+  --lang-mint: #fff0bf !important;
+  --lang-paper: #fffdf7 !important;
+  --lang-line: #eadcb9 !important;
+  --lang-ink: #17243b !important;
+  --lang-muted: #786d5f !important;
+  --la-teal: #08295f !important;
+  --la-teal-dark: #041b45 !important;
+  --la-soft: #fff0bf !important;
+  --la-line: #eadcb9 !important;
+  --la-ink: #17243b !important;
+  --la-muted: #786d5f !important;
+  --dv-teal: #08295f !important;
+  --dv-soft: #fff0bf !important;
+  --dv-line: #eadcb9 !important;
+  --dv-ink: #17243b !important;
+  --dv-muted: #786d5f !important;
+  --chat-teal: #08295f !important;
+  --chat-mint: #fff0bf !important;
+  --chat-line: #eadcb9 !important;
+  --chat-ink: #17243b !important;
+  --chat-muted: #786d5f !important;
+  --admin-teal: #08295f !important;
+  --admin-teal-dark: #041b45 !important;
+  --admin-soft: #fff0bf !important;
+  --admin-line: #eadcb9 !important;
+  --admin-ink: #17243b !important;
+  --admin-muted: #786d5f !important;
+}
+
+/* Generic data views, form controls and CTA accents share the new palette. */
+button, input[type="submit"] {
+  background: var(--brand-navy) !important;
+  color: #fff !important;
+  border-color: var(--brand-navy) !important;
+}
+button:hover, input[type="submit"]:hover {
+  background: var(--brand-navy-deep) !important;
+  border-color: var(--brand-navy-deep) !important;
+}
+th { background: #fff1c7 !important; color: var(--brand-navy) !important; }
+input, select, textarea { border-color: #e4d5b1 !important; background: #fffefa !important; color: var(--brand-ink) !important; }
+
+/* Homepage: golden stage and a bee-themed hero instead of the metallic bird. */
+.home-hero {
+  border-color: #eddfbd !important;
+  background: linear-gradient(115deg, #fffdf7 0%, #fff8e9 48%, #fff0bf 100%) !important;
+  box-shadow: 0 22px 58px rgba(57, 41, 9, .08) !important;
+}
+.home-hero::before { background: #fbe8a9 !important; }
+.home-hero::after { border-color: rgba(8, 41, 95, .11) !important; }
+.hero-eyebrow { border-color: #ead9ad !important; color: #77520b !important; background: rgba(255,253,247,.94) !important; }
+.hero-eyebrow::before { background: #f5c542 !important; box-shadow: 0 0 0 5px rgba(245,197,66,.18) !important; }
+.hero-copy h1 { color: #17243b !important; }
+.hero-copy h1 span { color: #c58c08 !important; }
+.hero-copy > p { color: #766b5d !important; }
+.home-button-primary { color: #fff !important; background: linear-gradient(135deg,#0b326f,#08295f) !important; box-shadow: 0 10px 20px rgba(8,41,95,.17) !important; }
+.home-button-primary:hover { background: #041b45 !important; }
+.home-button-secondary { color: #08295f !important; border-color: #e3d2a9 !important; background: #fffdf7 !important; }
+.hero-footnote span { color: #e5a90b !important; }
+.mascot-sky {
+  background: radial-gradient(circle at 38% 28%, rgba(255,255,255,.98) 0 5%, transparent 6%),
+              radial-gradient(circle at 52% 47%, #fff1c5 0%, #fce8a4 53%, rgba(248,222,145,.35) 72%, transparent 73%) !important;
+}
+.mascot-sky::before, .mascot-sky::after { border-color: rgba(8,41,95,.14) !important; }
+.world-map { opacity: .17 !important; }
+.world-map g { fill: #d9a42a !important; }
+.mascot-ground { background: rgba(171,125,20,.16) !important; }
+.mascot-art { width: min(88%, 500px) !important; bottom: 4px !important; }
+.mascot-art img {
+  border-radius: 26px !important;
+  filter: drop-shadow(0 20px 19px rgba(63,43,12,.13)) !important;
+}
+.speech-bubble { border-color: #eadbb8 !important; color: #3d321f !important; box-shadow: 0 9px 20px rgba(66,48,14,.08) !important; }
+.speech-bubble::after { border-color: #eadbb8 !important; }
+.bubble-hello { color: #08295f !important; }
+.bubble-hola { color: #9a680a !important; }
+.bubble-bonjour { color: #59401c !important; }
+.bubble-jp { color: #08295f !important; }
+.bee-caption { color: #72500b !important; background: rgba(255,248,225,.92) !important; border-color: #eadbb8 !important; }
+.feature-icon { color: #08295f !important; background: #fff0bf !important; }
+.feature-card { border-color: #efe2c4 !important; background: #fffdf7 !important; }
+.language-showcase { border-color: #eadbb8 !important; background: #fffdf7 !important; }
+.language-chip { border-color: #efe2c4 !important; background: #fff9eb !important; }
+.section-kicker, .language-showcase-kicker { color: #8c640d !important; }
+.closing-cta { border-color: #e9d8ad !important; background: linear-gradient(110deg,#fff1c5,#fffdf7) !important; }
+.closing-cta .home-button { background: #08295f !important; color: #fff !important; }
+
+@media (max-width: 680px) {
+  .brand-mark, .brand-mark img { width: 48px !important; height: 48px !important; }
+  .footer-brand-group { gap: 9px; }
+  .footer-bee { width: 44px; height: 44px; }
+}
+
+/* v2 refinements from the browser review */
+.brand-copy { gap: 0 !important; }
+.brand-copy strong { display: block; color: #fff !important; }
+.language-flag {
+  display: grid !important;
+  width: 38px !important;
+  height: 26px !important;
+  place-items: center !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+}
+.language-flag svg {
+  display: block !important;
+  width: 36px !important;
+  height: 24px !important;
+  overflow: hidden;
+  border: 1px solid rgba(8, 41, 95, .12);
+  border-radius: 4px;
+  box-shadow: 0 2px 5px rgba(8, 29, 63, .12);
+}
+.language-chip {
+  border-color: #eadcb9 !important;
+  background: #fffdf7 !important;
+}
+.language-chip:hover {
+  border-color: #e2bd51 !important;
+  background: #fff8e8 !important;
+}
+.language-name { color: #17243b !important; }
+
+/* Keep the three onboarding cards clearly within the new navy/honey palette. */
+.how-section {
+  border-color: #eadcb9 !important;
+  background: linear-gradient(125deg, #fffdf7 0%, #fff8e9 100%) !important;
+}
+.how-section .section-kicker { color: #9a6b08 !important; }
+.how-section .section-intro h2 { color: #08295f !important; }
+.how-section .section-intro p { color: #655b4f !important; }
+.steps-grid .step-card {
+  border: 1px solid #eadcb9 !important;
+  background: linear-gradient(155deg, #fff4d3 0%, #fffaf0 100%) !important;
+  box-shadow: 0 7px 18px rgba(72, 52, 14, .045) !important;
+}
+.steps-grid .step-number {
+  border: 1px solid #f0d98f !important;
+  color: #08295f !important;
+  background: #f5c542 !important;
+  box-shadow: 0 3px 8px rgba(160, 112, 8, .12) !important;
+}
+.steps-grid .step-card h3 { color: #08295f !important; }
+.steps-grid .step-card p { color: #655b4f !important; }
+
+/* Feature cards use honey/navy accents instead of the previous mint/coral/lavender mix. */
+.feature-card {
+  border-color: #eadcb9 !important;
+  background: #fffdf7 !important;
+  box-shadow: 0 9px 26px rgba(55, 42, 17, .055) !important;
+}
+.feature-card:hover { box-shadow: 0 16px 34px rgba(55, 42, 17, .10) !important; }
+.feature-icon,
+.feature-card:nth-child(2) .feature-icon,
+.feature-card:nth-child(3) .feature-icon {
+  color: #08295f !important;
+  background: #fff0bf !important;
+}
+.feature-card h3 { color: #08295f !important; }
+.feature-card p { color: #655b4f !important; }
+.feature-card a { color: #08295f !important; }
+
+/* The prior cream gradient was paired with white inherited text. Use dark ink for contrast. */
+.closing-cta {
+  border: 1px solid #e8d39c !important;
+  color: #17243b !important;
+  background: linear-gradient(112deg, #fff0bf 0%, #fff8e9 100%) !important;
+  box-shadow: 0 17px 38px rgba(80, 58, 15, .09) !important;
+}
+.closing-cta h2 { color: #08295f !important; }
+.closing-cta p { color: #5f5549 !important; opacity: 1 !important; }
+.closing-cta::after { border-color: rgba(8, 41, 95, .12) !important; }
+.closing-cta .home-button {
+  color: #fff !important;
+  background: #08295f !important;
+  border: 1px solid #08295f !important;
+  box-shadow: 0 7px 16px rgba(8, 41, 95, .16) !important;
+}
+.closing-cta .home-button:hover { color: #fff !important; background: #041b45 !important; }
+
+/* Keep the supplied ITU emblem artwork square and visually unchanged. */
+.brand-mark img { border-radius: 0 !important; box-shadow: none !important; }
+
+
+/* Site-wide bee identity refinements for all interior pages. */
+:root {
+  --brand-navy: #08295f;
+  --brand-navy-deep: #041b45;
+  --brand-honey: #f5c542;
+  --brand-honey-dark: #d79a0b;
+  --brand-honey-soft: #fff0bf;
+  --brand-cream: #fff8e9;
+  --brand-paper: #fffdf7;
+  --brand-ink: #17243b;
+  --brand-muted: #786d5f;
+  --brand-line: #eadcb9;
+}
+
+.page-main > h1, .page-main > h2,
+.page-main .section-heading h2,
+.page-main .panel-heading h2,
+.page-main .card-heading h2 { color: var(--brand-navy); }
+
+.page-main :where(.availability-hero, .chat-header, .chat-card,
+  .admin-hero, .panel, .status-card, .data-hero, .table-panel,
+  .availability-list-card, .availability-form-card,
+  .language-card, .lp-panel, .profile-card, .sess-panel,
+  .pc-inbox, .partner-card, .partner-detail-card,
+  .review-card, .review-form-card) {
+  border-color: var(--brand-line);
+}
+
+.page-main :where(.availability-hero, .login-shell, .register-shell,
+  .partner-detail-hero, .language-hero, .lp-hero, .sessions-hero,
+  .notes-hero, .admin-hero, .data-hero) {
+  background-color: var(--brand-paper);
+}
+
+.page-main :where(.muted, .secondary-line, .helper-text, .field-help) {
+  color: var(--brand-muted);
+}
+
+.page-main :where(a.button, a.btn, .action-link, .toolbar-link,
+  .lp-button, .la-primary, .sess-btn:not(.sess-btn-soft):not(.sess-btn-warn),
+  .availability-add-button, .data-action-link, .chat-send-button) {
+  border-color: var(--brand-navy);
+}
+
+.page-main :where(input, select, textarea) {
+  border-color: var(--brand-line);
+  background-color: #fffefa;
+  color: var(--brand-ink);
+}
+
+.page-main :where(input, select, textarea):focus {
+  border-color: var(--brand-honey-dark);
+  box-shadow: 0 0 0 3px rgba(245, 197, 66, .18);
+}
+
+.page-main :where(table) { border-color: var(--brand-line); }
+.page-main :where(th) { background: #fff1c7; color: var(--brand-navy); }
+.page-main :where(td) { border-color: var(--brand-line); }
+
+/* Tiny bee illustrations used by page-specific welcome/hero cards. */
+.page-mascot, .availability-hero-art img, .sess-hero-art,
+.login-mascot img, .register-mascot img, .language-page .lp-hero-art img {
+  filter: drop-shadow(0 12px 16px rgba(63, 43, 12, .12));
+}

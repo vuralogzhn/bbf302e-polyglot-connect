@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Admin Reports · PolyGlot Connect{% endblock %}
+{% block content %}
+<style>
+  .admin-reports-page { width: min(1180px,100%); margin: 0 auto; color: #17243b; }
+  .ar-hero { display: flex; align-items: center; justify-content: space-between; gap: 22px; padding: clamp(22px,4vw,34px); border: 1px solid #eadcb9; border-radius: 22px; background: linear-gradient(120deg,#effaf5,#fff8e9); }
+  .ar-kicker { margin: 0 0 9px; color: #041b45; font-size: .72rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
+  .ar-hero h1 { margin: 0; font-size: clamp(1.7rem,4vw,2.3rem); letter-spacing: -.035em; }
+  .ar-hero p { max-width: 660px; margin: 8px 0 0; color: #786d5f; line-height: 1.6; }
+  .ar-hero-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ar-link { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 8px 12px; border: 1px solid #eadcb9; border-radius: 10px; color: #041b45; background: #fff; font-size: .78rem; font-weight: 800; text-decoration: none; white-space: nowrap; }
+  .ar-link:hover { background: #fff8e9; }
+  .ar-stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 11px; margin-top: 18px; }
+  .ar-stat { padding: 15px 16px; border: 1px solid #eadcb9; border-radius: 14px; background: #fff; }
+  .ar-stat span { display: block; color: #786d5f; font-size: .75rem; font-weight: 750; }
+  .ar-stat strong { display: block; margin-top: 5px; color: #17243b; font-size: 1.65rem; letter-spacing: -.035em; }
+  .ar-toolbar { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 13px; margin: 23px 0 12px; }
+  .ar-toolbar h2 { margin: 0; font-size: 1.08rem; }
+  .ar-filter { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; }
+  .ar-filter label { display: grid; gap: 5px; color: #655b4f; font-size: .74rem; font-weight: 800; }
+  .ar-filter select { min-width: 155px; min-height: 38px; padding: 7px 10px; border: 1px solid #eadcb9; border-radius: 9px; background: #fff; color: #17243b; font: inherit; font-size: .8rem; }
+  .ar-filter button { min-height: 38px; padding: 8px 13px; border: 1px solid #08295f; border-radius: 9px; color: #fff; background: #08295f; font: inherit; font-size: .78rem; font-weight: 850; cursor: pointer; }
+  .ar-table-panel { overflow: hidden; border: 1px solid #eadcb9; border-radius: 16px; background: #fff; }
+  .ar-table-wrap { width: 100%; overflow-x: auto; }
+  .ar-table { width: 100%; min-width: 950px; border-collapse: separate; border-spacing: 0; }
+  .ar-table th { padding: 12px 13px; border-bottom: 1px solid #eadcb9; color: #655b4f; background: #f5f9f7; font-size: .7rem; font-weight: 850; letter-spacing: .06em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+  .ar-table td { padding: 13px; border-bottom: 1px solid #edf1ef; color: #33404f; font-size: .82rem; vertical-align: top; }
+  .ar-table tr:last-child td { border-bottom: 0; }
+  .ar-table tbody tr:hover { background: #fbfdfc; }
+  .ar-user { font-weight: 800; color: #17243b; }
+  .ar-handle { display: block; margin-top: 3px; color: #8995a4; font-size: .72rem; }
+  .ar-reason { min-width: 240px; max-width: 390px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+  .ar-status { display: inline-flex; padding: 5px 8px; border-radius: 999px; color: #805e14; background: #fff3d1; font-size: .7rem; font-weight: 850; white-space: nowrap; }
+  .ar-status.under-review { color: #355d91; background: #eaf2ff; }
+  .ar-status.resolved { color: #24704b; background: #e8f6ef; }
+  .ar-status.dismissed { color: #667085; background: #f0f2f3; }
+  .ar-update { display: flex; align-items: center; gap: 6px; min-width: 190px; }
+  .ar-update select { min-width: 115px; min-height: 34px; padding: 5px 7px; border: 1px solid #eadcb9; border-radius: 8px; background: #fff; color: #17243b; font: inherit; font-size: .72rem; }
+  .ar-update button { min-height: 34px; padding: 6px 9px; border: 0; border-radius: 8px; color: #fff; background: #08295f; font: inherit; font-size: .72rem; font-weight: 850; cursor: pointer; }
+  .ar-empty { padding: 48px 20px; text-align: center; color: #786d5f; }
+  .ar-empty strong { display: block; margin-bottom: 5px; color: #17243b; font-size: 1.02rem; }
+  .ar-footnote { margin: 10px 2px 0; color: #8995a4; font-size: .74rem; }
+  @media(max-width:760px) { .ar-hero { align-items: flex-start; flex-direction: column; } .ar-stats { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+  @media(max-width:430px) { .ar-stats { gap: 7px; } .ar-stat { padding: 12px; } .ar-stat strong { font-size: 1.35rem; } }
+</style>
+<div class="admin-reports-page">
+  <header class="ar-hero">
+    <div>
+      <p class="ar-kicker">FR-10 · Moderation workspace</p>
+      <h1>Community reports</h1>
+      <p>Review reports submitted by members, monitor their status and record moderation decisions.</p>
+    </div>
+    <div class="ar-hero-links">
+      <a class="ar-link" href="{{ url_for('users.admin_users') }}">Admin Users →</a>
+      <a class="ar-link" href="{{ url_for('languages.list_languages') }}">Language Catalogue →</a>
+    </div>
+  </header>
+
+  <section class="ar-stats" aria-label="Report counts by status">
+    {% for item in stats %}
+      <article class="ar-stat">
+        <span>{{ item.status }}</span>
+        <strong>{{ item.report_count }}</strong>
+      </article>
+    {% endfor %}
+  </section>
+
+  <div class="ar-toolbar">
+    <h2>Report queue{% if selected_status %} · {{ selected_status }}{% endif %}</h2>
+    <form class="ar-filter" method="get" action="{{ url_for('reviews.admin_reports') }}">
+      <label for="report-status-filter">Filter by status
+        <select id="report-status-filter" name="status">
+          <option value="">All reports</option>
+          {% for status in report_statuses %}
+            <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ status }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="submit">Apply filter</button>
+    </form>
+  </div>
+
+  <section class="ar-table-panel" aria-label="Community reports">
+    {% if reports %}
+      <div class="ar-table-wrap">
+        <table class="ar-table">
+          <thead><tr><th>Report</th><th>Reporter</th><th>Reported account</th><th>Reason</th><th>Status</th><th>Submitted</th><th>Update status</th></tr></thead>
+          <tbody>
+            {% for report in reports %}
+              <tr>
+                <td>#{{ report.report_id }}</td>
+                <td><span class="ar-user">{{ report.reporter_name }}</span><span class="ar-handle">@{{ report.reporter_username }} · User #{{ report.reporter_id }}</span></td>
+                <td><span class="ar-user">{{ report.reported_name }}</span><span class="ar-handle">@{{ report.reported_username }} · User #{{ report.reported_id }}</span></td>
+                <td><div class="ar-reason">{{ report.reason }}</div></td>
+                <td><span class="ar-status {{ report.status|lower|replace(' ', '-') }}">{{ report.status }}</span></td>
+                <td>{{ report.created_at.strftime('%d %b %Y, %H:%M') if report.created_at else '—' }}</td>
+                <td>
+                  <form class="ar-update" method="post" action="{{ url_for('reviews.admin_update_report_status', report_id=report.report_id) }}">
+                    <input type="hidden" name="filter_status" value="{{ selected_status }}">
+                    <select name="status" aria-label="New status for report {{ report.report_id }}">
+                      {% for status in report_statuses %}
+                        <option value="{{ status }}" {% if report.status == status %}selected{% endif %}>{{ status }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit">Save</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="ar-empty"><strong>No reports found</strong>There are no reports matching this filter.</div>
+    {% endif %}
+  </section>
+  <p class="ar-footnote">Showing up to 250 newest reports. Report reasons are visible to administrators and the member who submitted each report.</p>
+</div>
+{% endblock %}

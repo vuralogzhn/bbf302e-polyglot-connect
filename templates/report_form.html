@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Report {{ reported_user.full_name }} · PolyGlot Connect{% endblock %}
+{% block content %}
+<style>
+  .report-page { width: min(760px, 100%); margin: 0 auto; color: #17243b; }
+  .report-hero { padding: clamp(22px, 4vw, 34px); border: 1px solid #eadcb9; border-radius: 22px; background: linear-gradient(120deg,#effaf5,#fff8e9); }
+  .report-kicker { margin: 0 0 10px; color: #041b45; font-size: .72rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
+  .report-hero h1 { margin: 0; font-size: clamp(1.7rem,4vw,2.25rem); letter-spacing: -.035em; }
+  .report-hero p { max-width: 580px; margin: 9px 0 0; color: #786d5f; line-height: 1.6; }
+  .report-card { margin-top: 18px; padding: clamp(20px,4vw,30px); border: 1px solid #eadcb9; border-radius: 18px; background: #fff; box-shadow: 0 8px 25px rgba(30,67,67,.045); }
+  .report-target { margin-bottom: 20px; padding: 13px 15px; border-radius: 12px; background: #f5f9f7; }
+  .report-target span { display: block; color: #786d5f; font-size: .75rem; }
+  .report-target strong { display: block; margin-top: 3px; color: #17243b; }
+  .report-field { display: grid; gap: 8px; }
+  .report-field label { color: #33404f; font-size: .86rem; font-weight: 800; }
+  .report-field textarea { width: 100%; min-height: 190px; padding: 13px 14px; border: 1px solid #eadcb9; border-radius: 12px; color: #17243b; background: #fffdf8; font: inherit; font-size: .9rem; line-height: 1.55; resize: vertical; }
+  .report-field textarea:focus { outline: 3px solid rgba(8,41,95,.11); border-color: #08295f; }
+  .report-help { margin: 0; color: #8995a4; font-size: .76rem; line-height: 1.5; }
+  .report-actions { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .report-button { display: inline-flex; align-items: center; justify-content: center; min-height: 43px; padding: 10px 16px; border: 1px solid #08295f; border-radius: 11px; color: #fff; background: #08295f; font: inherit; font-size: .84rem; font-weight: 850; text-decoration: none; cursor: pointer; }
+  .report-button:hover { background: #041b45; }
+  .report-cancel { color: #041b45; background: #fff; border-color: #eadcb9; }
+  .report-cancel:hover { background: #fff8e9; }
+</style>
+<div class="report-page">
+  <header class="report-hero">
+    <p class="report-kicker">FR-09 · Community safety</p>
+    <h1>Report an account</h1>
+    <p>Tell our moderation team what happened. Include enough detail for us to understand the concern. Your report is private to you and the moderation team.</p>
+  </header>
+  <section class="report-card" aria-labelledby="report-form-title">
+    <div class="report-target">
+      <span>Account you are reporting</span>
+      <strong id="report-form-title">{{ reported_user.full_name }} · @{{ reported_user.username }}</strong>
+    </div>
+    <form method="post" action="{{ url_for('reviews.submit_report', reported_id=reported_user.user_id) }}">
+      <div class="report-field">
+        <label for="report-reason">What happened?</label>
+        <textarea id="report-reason" name="reason" required maxlength="{{ max_reason_length }}" placeholder="Describe the behaviour or activity you are reporting...">{{ reason or '' }}</textarea>
+        <p class="report-help">Please be factual and specific. Do not include passwords or other sensitive account information. Up to {{ '{:,}'.format(max_reason_length) }} characters.</p>
+      </div>
+      <div class="report-actions">
+        <a class="report-button report-cancel" href="{{ url_for('matching.partner_discovery', user_id=session['user_id']) }}">Cancel</a>
+        <button class="report-button" type="submit">Submit report</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -1,23 +1,810 @@
 {% extends "base.html" %}
+
+{% block title %}Welcome | PolyGlot Connect{% endblock %}
+{% block main_class %}home-main{% endblock %}
+
+{% block page_styles %}
+<style>
+  .home-page {
+    display: grid;
+    gap: clamp(34px, 4.5vw, 62px);
+  }
+
+  /* HERO */
+  .home-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, .98fr) minmax(0, 1.02fr);
+    align-items: center;
+    min-height: 600px;
+    padding: clamp(34px, 4.6vw, 66px);
+    overflow: hidden;
+    isolation: isolate;
+    border: 1px solid #e1efea;
+    border-radius: 34px;
+    background: linear-gradient(115deg, #fffefa 0%, #fff8e9 48%, #eaf8f5 100%);
+    box-shadow: 0 22px 58px rgba(26, 70, 73, .07);
+  }
+  .home-hero::before {
+    position: absolute;
+    z-index: -1;
+    right: -90px;
+    bottom: -215px;
+    width: 530px;
+    height: 300px;
+    border-radius: 50%;
+    background: #e0f4ef;
+    content: "";
+  }
+  .home-hero::after {
+    position: absolute;
+    z-index: -1;
+    top: -230px;
+    left: 38%;
+    width: 430px;
+    height: 430px;
+    border: 1px solid rgba(15, 161, 150, .09);
+    border-radius: 50%;
+    content: "";
+  }
+  .hero-copy {
+    position: relative;
+    z-index: 4;
+    max-width: 650px;
+  }
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 23px;
+    padding: 9px 14px;
+    border: 1px solid #d3e9e3;
+    border-radius: 999px;
+    color: #147c74;
+    background: rgba(255,255,255,.9);
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+  .hero-eyebrow::before {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ff8877;
+    box-shadow: 0 0 0 5px rgba(255,136,119,.13);
+    content: "";
+  }
+  .hero-copy h1 {
+    max-width: 650px;
+    margin: 0;
+    color: #17243b;
+    font-size: clamp(47px, 5.15vw, 73px);
+    font-weight: 900;
+    line-height: .99;
+    letter-spacing: -.072em;
+  }
+  .hero-copy h1 span {
+    display: block;
+    color: #099b91;
+  }
+  .hero-copy > p {
+    max-width: 570px;
+    margin: 24px 0 0;
+    color: #637286;
+    font-size: clamp(14px, 1.2vw, 17px);
+    line-height: 1.78;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 30px;
+  }
+  .home-button {
+    min-height: 54px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 0 22px;
+    border: 1px solid transparent;
+    border-radius: 15px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 850;
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  .home-button:hover { transform: translateY(-2px); }
+  .home-button-primary {
+    color: #fff;
+    background: linear-gradient(135deg, #08295f, #08295f);
+    box-shadow: 0 10px 22px rgba(7, 155, 145, .2);
+  }
+  .home-button-primary:hover {
+    color: #fff;
+    background: #041b45;
+    box-shadow: 0 13px 25px rgba(7, 155, 145, .23);
+  }
+  .home-button-secondary {
+    color: #27394e;
+    border-color: #d8e5e0;
+    background: #fff;
+  }
+  .home-button-secondary:hover {
+    background: #fff8e9;
+    box-shadow: 0 8px 18px rgba(32, 57, 72, .07);
+  }
+  .hero-footnote {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 25px;
+    color: #748393;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .hero-footnote span { color: #f1b844; font-size: 19px; }
+
+  /* AVI'S ILLUSTRATED STAGE */
+  .mascot-stage {
+    position: relative;
+    width: min(100%, 650px);
+    min-height: 520px;
+    justify-self: end;
+    display: grid;
+    place-items: center;
+    isolation: isolate;
+  }
+  .mascot-sky {
+    position: absolute;
+    z-index: -2;
+    top: 50%;
+    left: 50%;
+    width: min(88%, 510px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background:
+      radial-gradient(circle at 38% 28%, rgba(255,255,255,.98) 0 5%, transparent 6%),
+      radial-gradient(circle at 52% 47%, #dff7f2 0%, #d9f3ef 53%, rgba(206,239,233,.35) 72%, transparent 73%);
+  }
+  .mascot-sky::before,
+  .mascot-sky::after {
+    position: absolute;
+    inset: 8%;
+    border: 1px solid rgba(24, 164, 153, .16);
+    border-radius: 50%;
+    content: "";
+  }
+  .mascot-sky::after {
+    inset: 18% 5%;
+    transform: rotate(-24deg);
+  }
+  .world-map {
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    left: 50%;
+    width: min(92%, 570px);
+    height: auto;
+    opacity: .23;
+    transform: translate(-50%, -49%);
+  }
+  .mascot-ground {
+    position: absolute;
+    z-index: -1;
+    bottom: 26px;
+    left: 50%;
+    width: 53%;
+    height: 23px;
+    border-radius: 50%;
+    background: rgba(71, 157, 151, .12);
+    transform: translateX(-50%);
+  }
+  .mascot-art {
+    position: absolute;
+    z-index: 2;
+    bottom: 12px;
+    left: 50%;
+    width: min(83%, 470px);
+    transform: translateX(-50%);
+    animation: avi-float 5.5s ease-in-out infinite;
+  }
+  .mascot-art img {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 20px 19px rgba(40, 84, 88, .14));
+  }
+  .speech-bubble {
+    position: absolute;
+    z-index: 4;
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 16px;
+    border: 1px solid rgba(221, 235, 230, .95);
+    border-radius: 16px;
+    color: #28465a;
+    background: #fff;
+    box-shadow: 0 9px 20px rgba(33, 76, 77, .08);
+    font-size: 13px;
+    font-weight: 900;
+    white-space: nowrap;
+    animation: bubble-float 4.7s ease-in-out infinite;
+  }
+  .speech-bubble::after {
+    position: absolute;
+    bottom: -6px;
+    left: 20px;
+    width: 11px;
+    height: 11px;
+    border-right: 1px solid #e0ebe6;
+    border-bottom: 1px solid #e0ebe6;
+    background: #fff;
+    content: "";
+    transform: rotate(45deg);
+  }
+  .bubble-hello { top: 54px; left: 5%; color: #08295f; }
+  .bubble-hola { top: 102px; right: 0; color: #e16f67; animation-delay: -1.8s; }
+  .bubble-bonjour { bottom: 98px; left: 1%; color: #b27c29; animation-delay: -2.4s; }
+  .bubble-jp { right: 2%; bottom: 112px; color: #8063a9; animation-delay: -.9s; }
+  .bee-caption {
+    position: absolute;
+    z-index: 5;
+    right: 8%;
+    bottom: 1px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 15px;
+    border: 1px solid #eadcb9;
+    border-radius: 999px;
+    color: #667588;
+    background: rgba(255,255,255,.94);
+    box-shadow: 0 8px 17px rgba(38, 70, 75, .07);
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: .08em;
+  }
+  .bee-caption::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #0ca296;
+    content: "";
+  }
+  .spark {
+    position: absolute;
+    z-index: 3;
+    color: #f1bb45;
+    font-size: 28px;
+    animation: sparkle 3.2s ease-in-out infinite;
+  }
+  .spark-one { top: 135px; left: 17%; }
+  .spark-two { right: 12%; bottom: 205px; font-size: 22px; animation-delay: -1.2s; }
+
+  /* LANGUAGE SHOWCASE */
+  .language-showcase {
+    display: grid;
+    grid-template-columns: minmax(225px, .88fr) minmax(0, 2.12fr);
+    align-items: center;
+    gap: 24px;
+    padding: 22px 24px;
+    border: 1px solid #eadcb9;
+    border-radius: 25px;
+    background: linear-gradient(118deg, #edf9f6 0%, #ffffff 70%);
+    box-shadow: 0 10px 28px rgba(40, 70, 73, .045);
+  }
+  .language-showcase-heading { max-width: 270px; }
+  .language-showcase-kicker {
+    display: block;
+    color: #0a9288;
+    font-size: 9px;
+    font-weight: 950;
+    letter-spacing: .16em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+  .language-showcase-heading h2 {
+    margin: 7px 0 6px;
+    color: #1c2d43;
+    font-size: 20px;
+    font-weight: 900;
+    line-height: 1.12;
+    letter-spacing: -.045em;
+  }
+  .language-showcase-heading p {
+    margin: 0;
+    color: #718091;
+    font-size: 11px;
+    line-height: 1.55;
+  }
+  .language-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .language-chip {
+    min-width: 0;
+    min-height: 88px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 6px;
+    border: 1px solid #e3eee9;
+    border-radius: 17px;
+    color: #33404f;
+    background: rgba(255,255,255,.94);
+    box-shadow: 0 5px 14px rgba(39, 76, 77, .045);
+    text-align: center;
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  }
+  .language-chip:hover {
+    transform: translateY(-3px);
+    border-color: #b9e2d9;
+    box-shadow: 0 9px 18px rgba(39, 113, 105, .09);
+  }
+  .language-flag {
+    display: block;
+    font-size: 25px;
+    line-height: 1;
+  }
+  .language-name {
+    overflow: hidden;
+    max-width: 100%;
+    color: #34485c;
+    font-size: 11px;
+    font-weight: 850;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* FEATURE CARDS */
+  .section-intro {
+    max-width: 690px;
+    margin: 0 0 25px;
+  }
+  .section-kicker {
+    color: #0b9289;
+    font-size: 10px;
+    font-weight: 950;
+    letter-spacing: .17em;
+  }
+  .section-intro h2 {
+    margin: 10px 0 10px;
+    color: #17243b;
+    font-size: clamp(30px, 3.6vw, 44px);
+    font-weight: 900;
+    line-height: 1.06;
+    letter-spacing: -.06em;
+  }
+  .section-intro p {
+    margin: 0;
+    color: #6b7a8a;
+    font-size: 14px;
+    line-height: 1.75;
+  }
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .feature-card {
+    display: grid;
+    grid-template-columns: 68px 1fr;
+    align-items: center;
+    gap: 17px;
+    min-height: 170px;
+    padding: 24px;
+    border: 1px solid #eadcb9;
+    border-radius: 23px;
+    background: #fff;
+    box-shadow: 0 9px 26px rgba(34, 69, 71, .045);
+    transition: transform .2s ease, box-shadow .2s ease;
+  }
+  .feature-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 34px rgba(34, 69, 71, .09);
+  }
+  .feature-icon {
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    border-radius: 21px;
+    color: #0a948a;
+    background: #e4f6f1;
+  }
+  .feature-card:nth-child(2) .feature-icon { color: #ed785f; background: #fff0e9; }
+  .feature-card:nth-child(3) .feature-icon { color: #8763bc; background: #f1eafa; }
+  .feature-icon svg { width: 34px; height: 34px; }
+  .feature-card h3 {
+    margin: 0 0 7px;
+    color: #203149;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: -.035em;
+  }
+  .feature-card p {
+    margin: 0;
+    color: #6f7e8e;
+    font-size: 12px;
+    line-height: 1.65;
+  }
+  .feature-card a {
+    display: inline-block;
+    margin-top: 12px;
+    color: #08295f;
+    font-size: 11px;
+    font-weight: 900;
+    text-decoration: none;
+  }
+  .feature-card a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* SIMPLE THREE-STEP SECTION */
+  .how-section {
+    display: grid;
+    grid-template-columns: .78fr 1.22fr;
+    gap: clamp(30px, 5vw, 66px);
+    align-items: center;
+    padding: clamp(30px, 4.2vw, 54px);
+    border: 1px solid #eadcb9;
+    border-radius: 28px;
+    background: #fff;
+  }
+  .how-section .section-intro { margin: 0; }
+  .steps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+  .step-card { padding: 19px 17px; border-radius: 17px; background: #f5faf8; }
+  .step-number {
+    width: 33px;
+    height: 33px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 16px;
+    border-radius: 11px;
+    color: #08295f;
+    background: #dff3ee;
+    font-size: 11px;
+    font-weight: 950;
+  }
+  .step-card h3 { margin: 0 0 7px; color: #293b50; font-size: 13px; }
+  .step-card p { margin: 0; color: #738293; font-size: 11px; line-height: 1.65; }
+
+  .closing-cta {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 22px;
+    padding: 30px 36px;
+    overflow: hidden;
+    border-radius: 24px;
+    color: #fff;
+    background: linear-gradient(110deg, #203d51, #08295f);
+    box-shadow: 0 17px 38px rgba(30, 73, 79, .13);
+  }
+  .closing-cta::after {
+    position: absolute;
+    right: 15%;
+    bottom: -110px;
+    width: 250px;
+    height: 250px;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 50%;
+    content: "";
+    box-shadow: 0 0 0 28px rgba(255,255,255,.035), 0 0 0 56px rgba(255,255,255,.025);
+  }
+  .closing-copy { position: relative; z-index: 1; }
+  .closing-cta h2 { margin: 0 0 7px; font-size: clamp(21px, 2.5vw, 29px); letter-spacing: -.05em; }
+  .closing-cta p { margin: 0; color: rgba(255,255,255,.77); font-size: 12px; line-height: 1.65; }
+  .closing-cta .home-button {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+    color: #174a50;
+    background: #fff;
+  }
+  .closing-cta .home-button:hover { background: #e9f8f4; }
+
+  @keyframes avi-float {
+    0%, 100% { transform: translate(-50%, 0) rotate(-.8deg); }
+    50% { transform: translate(-50%, -11px) rotate(.8deg); }
+  }
+  @keyframes bubble-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  @keyframes sparkle {
+    0%, 100% { opacity: .55; transform: scale(.88) rotate(-8deg); }
+    50% { opacity: 1; transform: scale(1.12) rotate(8deg); }
+  }
+
+  @media (max-width: 1080px) {
+    .home-hero { grid-template-columns: minmax(0, 1fr) minmax(0, .92fr); padding: 42px; }
+    .hero-copy h1 { font-size: clamp(45px, 5.2vw, 63px); }
+    .mascot-stage { min-height: 470px; }
+    .mascot-art { width: min(88%, 420px); }
+    .mascot-sky { width: min(90%, 440px); }
+    .speech-bubble { min-height: 37px; padding: 0 12px; font-size: 11px; }
+    .bubble-hola { right: -2%; }
+    .bubble-jp { right: -2%; }
+  }
+  @media (max-width: 820px) {
+    .home-hero {
+      grid-template-columns: 1fr;
+      gap: 12px;
+      padding: 36px 34px 24px;
+    }
+    .hero-copy { max-width: 700px; }
+    .hero-copy h1 { max-width: 700px; }
+    .mascot-stage {
+      width: min(100%, 620px);
+      min-height: 470px;
+      justify-self: center;
+    }
+    .mascot-art { width: min(76%, 410px); }
+    .mascot-sky { width: min(76%, 420px); }
+    .feature-grid { grid-template-columns: 1fr; }
+    .feature-card { min-height: 130px; }
+    .how-section { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .home-page { gap: 34px; }
+    .home-hero { padding: 27px 21px 12px; border-radius: 24px; }
+    .hero-eyebrow { margin-bottom: 17px; font-size: 8px; letter-spacing: .1em; }
+    .hero-copy h1 { font-size: clamp(40px, 11.8vw, 56px); }
+    .hero-copy > p { margin-top: 18px; font-size: 13px; line-height: 1.7; }
+    .hero-actions { align-items: stretch; flex-direction: column; margin-top: 23px; }
+    .hero-actions .home-button { width: 100%; }
+    .hero-footnote { margin-top: 18px; font-size: 10px; }
+    .mascot-stage { min-height: 350px; }
+    .mascot-art { width: min(78%, 320px); bottom: 5px; }
+    .mascot-sky { width: min(82%, 300px); }
+    .speech-bubble { min-height: 31px; padding: 0 9px; border-radius: 12px; font-size: 9px; }
+    .bubble-hello { top: 22px; left: 0; }
+    .bubble-hola { top: 56px; right: 0; }
+    .bubble-bonjour { bottom: 58px; left: 0; }
+    .bubble-jp { right: 0; bottom: 63px; }
+    .bee-caption { right: 50%; bottom: -1px; padding: 8px 11px; font-size: 8px; transform: translateX(50%); white-space: nowrap; }
+    .spark-one { top: 90px; left: 10%; }
+    .spark-two { right: 9%; bottom: 135px; }
+    .language-showcase { grid-template-columns: 1fr; gap: 14px; padding: 17px; border-radius: 20px; }
+    .language-showcase-heading { max-width: 560px; }
+    .language-showcase-heading h2 { font-size: 19px; }
+    .language-showcase-heading p { font-size: 11px; }
+    .language-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .language-chip { min-height: 72px; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 10px 12px; text-align: left; }
+    .language-flag { font-size: 23px; }
+    .language-name { font-size: 11px; }
+    .section-intro h2 { font-size: 31px; }
+    .feature-card { grid-template-columns: 55px 1fr; gap: 14px; padding: 19px; }
+    .feature-icon { width: 53px; height: 53px; border-radius: 17px; }
+    .feature-icon svg { width: 29px; height: 29px; }
+    .how-section { gap: 24px; padding: 25px 20px; border-radius: 22px; }
+    .steps-grid { grid-template-columns: 1fr; }
+    .step-card { padding: 16px; }
+    .step-number { margin-bottom: 10px; }
+    .closing-cta { align-items: stretch; flex-direction: column; padding: 25px 22px; }
+    .closing-cta .home-button { width: 100%; }
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-<h1>PolyGlot Connect</h1>
-<p>Community-based language exchange platform (BBF 302E, Fall 2026).</p>
-<ul>
-  <li><a href="{{ url_for('db_check') }}">Database connection check</a> (row count of all 11 tables)</li>
-  <li><a href="{{ url_for('matching.user_availability', user_id=2) }}">Weekly availability of user 2 (FR-04)</a></li>
-  <li><a href="{{ url_for('matching.partner_discovery', user_id=2) }}">Partner recommendations for user 2 (FR-11, CQ-03)</a></li>
-  <li><a href="{{ url_for('languages.list_languages') }}">Languages (admin, FR-02)</a></li>
-  <li><a href="{{ url_for('languages.user_languages', user_id=2) }}">Languages of user 2 (FR-03)</a></li>
-  <li><a href="{{ url_for('languages.search_users') }}">Find users by languages (CQ-02)</a></li>
-  <li><a href="{{ url_for('users.register') }}">Register new user (FR-01)</a></li>
-  <li><a href="{{ url_for('users.login') }}">Login (FR-01)</a></li>
-  <li><a href="{{ url_for('users.user_profile', user_id=2) }}">Profile of user 2 (FR-01)</a></li>
-  <li><a href="{{ url_for('sessions.user_sessions', user_id=2) }}">Sessions of user 2 (FR-05)</a></li>
-  <li><a href="{{ url_for('users.admin_users') }}">Admin user management &amp; report stats (FR-10, CQ-01)</a></li>
-  <li><a href="{{ url_for('reviews.user_reviews', user_id=2) }}">Reviews of user 2 (FR-08)</a></li>
-  <li><a href="{{ url_for('reviews.top_rated') }}">Top rated users (CQ-05)</a></li>
-  <li><a href="{{ url_for('reviews.my_reports', user_id=2) }}">Reports by user 2 (FR-09)</a></li>
-  <li><a href="{{ url_for('reviews.admin_reports') }}">Admin reports (FR-10)</a></li>
-  <li><a href="{{ url_for('reviews.check_conflict', user_a=2, user_b=4, start='2026-12-14T10:00+03', end='2026-12-14T11:00+03') }}">Booking conflict check (CQ-06)</a></li>
-</ul>
+<div class="home-page">
+  <section class="home-hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <div class="hero-eyebrow">A language exchange community</div>
+      <h1 id="hero-title">Different languages.<span>One connection.</span></h1>
+      <p>Meet people who speak the language you want to learn. Share what you know, find a time to practise, and turn language goals into real conversations.</p>
+
+      <div class="hero-actions">
+        {% if session.get('user_id') %}
+          <a class="home-button home-button-primary" href="{{ url_for('matching.partner_discovery', user_id=session['user_id']) }}">Find language partners <span aria-hidden="true">→</span></a>
+          <a class="home-button home-button-secondary" href="{{ url_for('messages.inbox') }}">Open messages</a>
+        {% else %}
+          <a class="home-button home-button-primary" href="{{ url_for('users.register') }}">Create your account <span aria-hidden="true">→</span></a>
+          <a class="home-button home-button-secondary" href="{{ url_for('users.login') }}">I already have an account</a>
+        {% endif %}
+      </div>
+
+      <div class="hero-footnote"><span aria-hidden="true">✦</span> Find your people. Practise together. Keep growing.</div>
+    </div>
+
+    <div class="mascot-stage" aria-label="Avi, a cheerful bee mascot surrounded by greetings in different languages">
+      <div class="mascot-sky" aria-hidden="true"></div>
+      <svg class="world-map" viewBox="0 0 620 460" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <g fill="#69BEB6">
+          <path d="M83 125 111 91 153 82 176 98 166 122 190 137 185 162 159 173 146 204 116 193 104 165 79 151Z"/>
+          <path d="M189 213 220 222 237 252 228 279 245 302 229 349 206 376 188 336 178 292 165 265Z"/>
+          <path d="m265 101 40-26 58 8 23 22 46-2 42 28-8 29-40 5-25 24-33-7-26 25-37-10-18-28-38-5-23-27Z"/>
+          <path d="m334 221 35-18 48 15 18 36-17 37-18 57-29 26-24-42-5-47-24-28Z"/>
+          <path d="m455 285 36-14 46 21 12 33-35 22-39-16-27-19Z"/>
+        </g>
+      </svg>
+      <div class="mascot-ground" aria-hidden="true"></div>
+
+      <span class="speech-bubble bubble-hello" aria-hidden="true">Hello! 👋</span>
+      <span class="speech-bubble bubble-hola" aria-hidden="true">¡Hola!</span>
+      <span class="speech-bubble bubble-bonjour" aria-hidden="true">Bonjour!</span>
+      <span class="speech-bubble bubble-jp" aria-hidden="true">こんにちは!</span>
+      <span class="spark spark-one" aria-hidden="true">✦</span>
+      <span class="spark spark-two" aria-hidden="true">✧</span>
+
+      <div class="mascot-art">
+        <img src="{{ url_for('static', filename='images/bee-sunglasses.webp') }}"
+             alt="Avi, a cheerful bee wearing oversized sunglasses, resting on a daisy"
+             width="510" height="520" fetchpriority="high">
+      </div>
+      <div class="bee-caption">AVI · YOUR LITTLE LANGUAGE BEE</div>
+    </div>
+  </section>
+
+  <section class="language-showcase" aria-labelledby="language-showcase-title">
+    <div class="language-showcase-heading">
+      <span class="language-showcase-kicker">A world of languages</span>
+      <h2 id="language-showcase-title">Find a language to share.</h2>
+      <p>Start with one you speak — or one you would love to practise.</p>
+    </div>
+    <div class="language-grid" aria-label="Example languages in the community">
+      <div class="language-chip">
+        <span class="language-flag" aria-hidden="true">
+          <svg viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg">
+            <rect width="60" height="40" fill="#012169"/>
+            <path d="M0 0 60 40M60 0 0 40" stroke="#fff" stroke-width="9"/>
+            <path d="M0 0 60 40M60 0 0 40" stroke="#C8102E" stroke-width="4"/>
+            <path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="13"/>
+            <path d="M30 0v40M0 20h60" stroke="#C8102E" stroke-width="7"/>
+          </svg>
+        </span>
+        <span class="language-name">English</span>
+      </div>
+      <div class="language-chip">
+        <span class="language-flag" aria-hidden="true">
+          <svg viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg">
+            <rect width="60" height="40" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/>
+          </svg>
+        </span>
+        <span class="language-name">Spanish</span>
+      </div>
+      <div class="language-chip">
+        <span class="language-flag" aria-hidden="true">
+          <svg viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg">
+            <rect width="60" height="40" fill="#fff"/><circle cx="30" cy="20" r="9" fill="#BC002D"/>
+          </svg>
+        </span>
+        <span class="language-name">Japanese</span>
+      </div>
+      <div class="language-chip">
+        <span class="language-flag" aria-hidden="true">
+          <svg viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg">
+            <rect width="20" height="40" fill="#0055A4"/><rect x="20" width="20" height="40" fill="#fff"/><rect x="40" width="20" height="40" fill="#EF4135"/>
+          </svg>
+        </span>
+        <span class="language-name">French</span>
+      </div>
+      <div class="language-chip">
+        <span class="language-flag" aria-hidden="true">
+          <svg viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg">
+            <rect width="60" height="13.34" fill="#000"/><rect y="13.33" width="60" height="13.34" fill="#DD0000"/><rect y="26.66" width="60" height="13.34" fill="#FFCE00"/>
+          </svg>
+        </span>
+        <span class="language-name">German</span>
+      </div>
+      <div class="language-chip">
+        <span class="language-flag" aria-hidden="true">
+          <svg viewBox="0 0 60 40" xmlns="http://www.w3.org/2000/svg">
+            <rect width="60" height="40" fill="#E30A17"/>
+            <circle cx="25" cy="20" r="10" fill="#fff"/><circle cx="29" cy="17.5" r="8" fill="#E30A17"/>
+            <path d="m39 12 2.1 5.5 5.9.2-4.7 3.5 1.7 5.6-5-3.3-5 3.3 1.7-5.6-4.7-3.5 5.9-.2Z" fill="#fff"/>
+          </svg>
+        </span>
+        <span class="language-name">Turkish</span>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="features-title">
+    <div class="section-intro">
+      <div class="section-kicker">MADE FOR REAL CONVERSATIONS</div>
+      <h2 id="features-title">A good conversation is where learning takes flight.</h2>
+      <p>Everything you need to organise a language exchange: discover compatible learners, find a time that works, and keep in touch between sessions.</p>
+    </div>
+
+    <div class="feature-grid">
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="18" cy="16" r="7" stroke="currentColor" stroke-width="3"/>
+            <circle cx="34" cy="19" r="5" stroke="currentColor" stroke-width="3"/>
+            <path d="M5 39c0-7 5-12 13-12s13 5 13 12M29 29c7-1 13 3 14 9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h3>Meet your people</h3>
+          <p>Discover language partners who share your learning goals and speak the languages you want to practise.</p>
+          <a href="{{ url_for('languages.search_users') }}">Discover learners&nbsp; →</a>
+        </div>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="7" y="10" width="34" height="31" rx="6" stroke="currentColor" stroke-width="3"/>
+            <path d="M15 6v9M33 6v9M8 19h32M16 27h5M27 27h5M16 34h5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h3>Find your time</h3>
+          <p>Set your weekly availability and find a practice time that works across different schedules.</p>
+          {% if session.get('user_id') %}
+            <a href="{{ url_for('matching.user_availability', user_id=session['user_id']) }}">Manage availability&nbsp; →</a>
+          {% else %}
+            <a href="{{ url_for('users.register') }}">Create a profile&nbsp; →</a>
+          {% endif %}
+        </div>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 12a7 7 0 0 1 7-7h20a7 7 0 0 1 7 7v16a7 7 0 0 1-7 7H21l-9 7v-7a7 7 0 0 1-5-7V12Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M16 17h16M16 24h11" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h3>Keep talking</h3>
+          <p>Message your partners, arrange sessions and keep useful notes about your conversations.</p>
+          {% if session.get('user_id') %}
+            <a href="{{ url_for('messages.inbox') }}">Open your messages&nbsp; →</a>
+          {% else %}
+            <a href="{{ url_for('users.login') }}">Log in to continue&nbsp; →</a>
+          {% endif %}
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="how-section" aria-labelledby="how-title">
+    <div class="section-intro">
+      <div class="section-kicker">YOUR EXCHANGE, YOUR PACE</div>
+      <h2 id="how-title">From first hello to flowing conversation.</h2>
+      <p>Build your profile, discover compatible learners, and organise conversations using the tools already available in PolyGlot Connect.</p>
+    </div>
+    <div class="steps-grid">
+      <article class="step-card">
+        <span class="step-number">01</span>
+        <h3>Build your profile</h3>
+        <p>Add the languages you speak and the ones you want to practise.</p>
+      </article>
+      <article class="step-card">
+        <span class="step-number">02</span>
+        <h3>Find a partner</h3>
+        <p>Explore learners with complementary language interests.</p>
+      </article>
+      <article class="step-card">
+        <span class="step-number">03</span>
+        <h3>Start talking</h3>
+        <p>Arrange a time, exchange messages and save session notes.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="closing-cta" aria-label="Join PolyGlot Connect">
+    <div class="closing-copy">
+      <h2>Ready for your next conversation?</h2>
+      <p>A new language feels closer when you have someone to share it with.</p>
+    </div>
+    {% if session.get('user_id') %}
+      <a class="home-button" href="{{ url_for('matching.partner_discovery', user_id=session['user_id']) }}">Find a language partner&nbsp; →</a>
+    {% else %}
+      <a class="home-button" href="{{ url_for('users.register') }}">Join PolyGlot Connect&nbsp; →</a>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

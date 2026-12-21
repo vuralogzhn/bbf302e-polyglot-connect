@@ -1,43 +1,424 @@
 {% extends "base.html" %}
-{% block title %}Register - PolyGlot Connect{% endblock %}
+
+{% block title %}Create an Account | PolyGlot Connect{% endblock %}
+{% block main_class %}register-main{% endblock %}
+
+{% block page_styles %}
+<style>
+  .page-main.register-main {
+    width: min(1180px, calc(100% - 64px));
+    min-height: 0;
+    margin: 38px auto 66px;
+    display: flex;
+    align-items: center;
+  }
+
+  .register-shell {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(320px, .82fr) minmax(0, 1.18fr);
+    overflow: hidden;
+    border: 1px solid #eadcb9;
+    border-radius: 30px;
+    background: #fff;
+    box-shadow: 0 22px 60px rgba(30, 66, 72, .09);
+  }
+
+  /* Welcome panel */
+  .register-welcome {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 760px;
+    padding: clamp(30px, 4vw, 50px);
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 76% 60%, rgba(255,255,255,.9) 0 2%, transparent 2.5%),
+      radial-gradient(circle at 75% 58%, rgba(255,255,255,.55) 0 29%, transparent 29.5%),
+      linear-gradient(150deg, #fff0bf 0%, #f1faf6 48%, #fff0bf 100%);
+  }
+  .register-welcome::before,
+  .register-welcome::after {
+    position: absolute;
+    border: 1px solid rgba(9, 155, 145, .12);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+  }
+  .register-welcome::before {
+    width: 410px;
+    height: 410px;
+    right: -170px;
+    top: 170px;
+  }
+  .register-welcome::after {
+    width: 300px;
+    height: 300px;
+    left: -190px;
+    bottom: -110px;
+  }
+  .register-kicker {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    align-self: flex-start;
+    margin: 0 0 23px;
+    padding: 8px 12px;
+    border: 1px solid #d1e9e2;
+    border-radius: 999px;
+    color: #041b45;
+    background: rgba(255,255,255,.78);
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .register-kicker::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ff8979;
+    box-shadow: 0 0 0 4px rgba(255,137,121,.13);
+    content: "";
+  }
+  .register-welcome h1 {
+    position: relative;
+    z-index: 1;
+    max-width: 440px;
+    margin: 0;
+    color: #17243b;
+    font-size: clamp(34px, 3.2vw, 47px);
+    font-weight: 900;
+    line-height: 1.04;
+    letter-spacing: -.065em;
+  }
+  .register-welcome h1 span { color: #08295f; }
+  .register-welcome-copy {
+    position: relative;
+    z-index: 1;
+    max-width: 390px;
+    margin: 17px 0 0;
+    color: #786d5f;
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .register-mascot {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 360px);
+    margin: auto auto 0;
+    padding-top: 24px;
+    animation: register-avi-float 5.8s ease-in-out infinite;
+  }
+  .register-mascot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 20px 19px rgba(40, 84, 88, .13));
+  }
+  .register-greeting {
+    position: absolute;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    min-height: 37px;
+    padding: 0 13px;
+    border: 1px solid #eadcb9;
+    border-radius: 13px;
+    color: #08295f;
+    background: #fff;
+    box-shadow: 0 8px 20px rgba(33, 76, 77, .08);
+    font-size: 11px;
+    font-weight: 900;
+    white-space: nowrap;
+    animation: register-bubble-float 4.4s ease-in-out infinite;
+  }
+  .register-greeting-one { top: 17%; right: 2%; }
+  .register-greeting-two { bottom: 17%; left: -2%; color: #b27c29; animation-delay: -1.7s; }
+  .register-welcome-note {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 8px;
+    color: #786d5f;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .025em;
+  }
+  .register-welcome-note span { color: #f0b944; font-size: 17px; }
+
+  /* Form panel */
+  .register-form-panel {
+    padding: clamp(30px, 4vw, 54px) clamp(28px, 4.2vw, 58px);
+    background: #fff;
+  }
+  .register-form-heading { margin-bottom: 25px; }
+  .register-form-heading .form-overline {
+    margin: 0 0 10px;
+    color: #08295f;
+    font-size: 9px;
+    font-weight: 950;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .register-form-heading h2 {
+    margin: 0;
+    color: #17243b;
+    font-size: clamp(26px, 2.8vw, 34px);
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: -.055em;
+  }
+  .register-form-heading p:last-child {
+    margin: 10px 0 0;
+    color: #758394;
+    font-size: 12px;
+    line-height: 1.65;
+  }
+  .register-form { display: grid; gap: 17px; }
+  .register-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 14px;
+  }
+  .register-field { min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+  .register-field-wide { grid-column: 1 / -1; }
+  .register-field label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: #33404f;
+    font-size: 11px;
+    font-weight: 850;
+  }
+  .register-field label small {
+    color: #9aa6ae;
+    font-size: 9px;
+    font-weight: 700;
+  }
+  .register-field input,
+  .register-field select,
+  .register-field textarea {
+    width: 100%;
+    max-width: none;
+    min-height: 47px;
+    padding: 11px 13px;
+    border: 1px solid #eadcb9;
+    border-radius: 12px;
+    outline: none;
+    color: #17243b;
+    background: #fbfdfc;
+    font: inherit;
+    font-size: 12px;
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  .register-field input::placeholder,
+  .register-field textarea::placeholder { color: #a5b0b8; }
+  .register-field input:hover,
+  .register-field select:hover,
+  .register-field textarea:hover { border-color: #eadcb9; }
+  .register-field input:focus,
+  .register-field select:focus,
+  .register-field textarea:focus {
+    border-color: #08295f;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(7, 155, 145, .1);
+  }
+  .register-field select { cursor: pointer; }
+  .register-field textarea { min-height: 88px; resize: vertical; line-height: 1.6; }
+  .register-field-hint {
+    margin: -1px 0 0;
+    color: #98a4ad;
+    font-size: 9px;
+    line-height: 1.5;
+  }
+  .register-submit {
+    width: 100%;
+    min-height: 52px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 11px;
+    margin-top: 2px;
+    border: 0;
+    border-radius: 14px;
+    color: #fff;
+    background: linear-gradient(135deg, #08295f, #08295f);
+    box-shadow: 0 10px 22px rgba(7, 155, 145, .19);
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  .register-submit:hover {
+    background: #041b45;
+    box-shadow: 0 13px 26px rgba(7, 155, 145, .23);
+    transform: translateY(-1px);
+  }
+  .register-submit svg { width: 17px; height: 17px; }
+  .register-login {
+    margin: 18px 0 0;
+    color: #7b8997;
+    text-align: center;
+    font-size: 11px;
+  }
+  .register-login a {
+    color: #08295f;
+    font-weight: 900;
+    text-decoration: none;
+  }
+  .register-login a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .register-security-note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 21px;
+    padding-top: 17px;
+    border-top: 1px solid #edf2ef;
+    color: #9aa5ad;
+    font-size: 9px;
+    font-weight: 700;
+  }
+  .register-security-note svg { width: 13px; height: 13px; color: #08295f; }
+
+  @keyframes register-avi-float {
+    0%, 100% { transform: translateY(0) rotate(-.5deg); }
+    50% { transform: translateY(-9px) rotate(.5deg); }
+  }
+  @keyframes register-bubble-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  @media (max-width: 940px) {
+    .page-main.register-main { width: min(100% - 40px, 760px); }
+    .register-shell { grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); }
+    .register-welcome { min-height: 780px; padding: 30px 25px; }
+    .register-form-panel { padding: 34px 30px; }
+    .register-welcome h1 { font-size: 36px; }
+    .register-mascot { width: 115%; margin-left: -7%; }
+  }
+  @media (max-width: 700px) {
+    .page-main.register-main { width: calc(100% - 28px); margin: 20px auto 42px; }
+    .register-shell { grid-template-columns: 1fr; border-radius: 23px; }
+    .register-welcome { min-height: 0; padding: 27px 25px 13px; }
+    .register-welcome h1 { max-width: 520px; font-size: clamp(34px, 8vw, 43px); }
+    .register-welcome-copy { max-width: 520px; margin-top: 12px; font-size: 12px; }
+    .register-mascot { width: min(68%, 260px); margin: 0 auto -5px; padding-top: 8px; }
+    .register-greeting-one { top: 34%; right: 5%; }
+    .register-greeting-two { bottom: 14%; left: 7%; }
+    .register-welcome-note { margin-top: 0; padding-bottom: 13px; }
+    .register-form-panel { padding: 29px 24px 32px; }
+    .register-form-heading { margin-bottom: 21px; }
+  }
+  @media (max-width: 430px) {
+    .register-fields { grid-template-columns: 1fr; gap: 14px; }
+    .register-field-wide { grid-column: auto; }
+    .register-welcome { padding-right: 20px; padding-left: 20px; }
+    .register-form-panel { padding-right: 19px; padding-left: 19px; }
+    .register-mascot { width: min(76%, 245px); }
+    .register-greeting { min-height: 32px; padding: 0 10px; font-size: 9px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .register-mascot, .register-greeting { animation: none !important; }
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-<h1>Create an Account (FR-01)</h1>
-<form method="post" action="{{ url_for('users.register') }}">
-  <p>
-    <label>Full Name:<br>
-      <input type="text" name="full_name" required maxlength="100" placeholder="Ahmet Bozbuğa">
-    </label>
-  </p>
-  <p>
-    <label>Username:<br>
-      <input type="text" name="username" required maxlength="50" placeholder="ahmet_bz">
-    </label>
-  </p>
-  <p>
-    <label>Email:<br>
-      <input type="email" name="email" required maxlength="255" placeholder="ahmet@example.com">
-    </label>
-  </p>
-  <p>
-    <label>Password (min 6 chars):<br>
-      <input type="password" name="password" required minlength="6">
-    </label>
-  </p>
-  <p>
-    <label>Time Zone (IANA):<br>
-      <select name="timezone">
-        {% for tz in timezones %}
-          <option value="{{ tz }}" {% if tz == 'Europe/Istanbul' %}selected{% endif %}>{{ tz }}</option>
-        {% endfor %}
-      </select>
-    </label>
-  </p>
-  <p>
-    <label>Short Bio (optional):<br>
-      <textarea name="bio" rows="3" cols="45" placeholder="Native Turkish speaker learning Spanish..."></textarea>
-    </label>
-  </p>
-  <button type="submit">Register</button>
-</form>
-<p class="muted">Already have an account? <a href="{{ url_for('users.login') }}">Log in</a></p>
+<section class="register-shell" aria-labelledby="register-title">
+  <aside class="register-welcome">
+    <p class="register-kicker">Your language exchange journey</p>
+    <h1>Make room for <span>new conversations.</span></h1>
+    <p class="register-welcome-copy">
+      Meet people, share the languages you know, and find someone to practise with.
+      Your next conversation can start here.
+    </p>
+
+    <span class="register-greeting register-greeting-one" aria-hidden="true">Hello!</span>
+    <span class="register-greeting register-greeting-two" aria-hidden="true">Merhaba!</span>
+
+    <div class="register-mascot">
+      <img src="{{ url_for('static', filename='images/bee-mascot.webp') }}"
+           alt="Avi, the friendly PolyGlot Connect bee mascot">
+    </div>
+    <div class="register-welcome-note"><span aria-hidden="true">✦</span> Different languages. One connection.</div>
+  </aside>
+
+  <div class="register-form-panel">
+    <div class="register-form-heading">
+      <p class="form-overline">FR-01 · Account registration</p>
+      <h2 id="register-title">Create an Account</h2>
+      <p>Fill in your details to join the PolyGlot Connect community.</p>
+    </div>
+
+    <form class="register-form" method="post" action="{{ url_for('users.register') }}">
+      <div class="register-fields">
+        <div class="register-field">
+          <label for="full_name">Full Name <small>Required</small></label>
+          <input id="full_name" type="text" name="full_name" required maxlength="100"
+                 autocomplete="name">
+        </div>
+
+        <div class="register-field">
+          <label for="username">Username <small>Required</small></label>
+          <input id="username" type="text" name="username" required maxlength="50"
+                 autocomplete="username">
+        </div>
+
+        <div class="register-field">
+          <label for="email">Email <small>Required</small></label>
+          <input id="email" type="email" name="email" required maxlength="255"
+                 autocomplete="email">
+        </div>
+
+        <div class="register-field">
+          <label for="password">Password (min 6 chars) <small>Required</small></label>
+          <input id="password" type="password" name="password" required minlength="6"
+                 autocomplete="new-password" aria-describedby="password-hint">
+          <p class="register-field-hint" id="password-hint">Use at least 6 characters.</p>
+        </div>
+
+        <div class="register-field register-field-wide">
+          <label for="timezone">Time zone</label>
+          <select id="timezone" name="timezone">
+            {% for tz in timezones %}
+              <option value="{{ tz }}" {% if tz == 'Europe/Istanbul' %}selected{% endif %}>{{ tz }}</option>
+            {% endfor %}
+          </select>
+          <p class="register-field-hint">Choose the time zone you normally use. Availability and session times will be displayed in this zone.</p>
+        </div>
+
+        <div class="register-field register-field-wide">
+          <label for="bio">Short Bio (optional) <small>Optional</small></label>
+          <textarea id="bio" name="bio" rows="3" cols="45"
+                   ></textarea>
+        </div>
+      </div>
+
+      <button class="register-submit" type="submit">
+        Register
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4.5 12h14m-5.5-5.5L18.5 12 13 17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </form>
+
+    <p class="register-login">Already have an account? <a href="{{ url_for('users.login') }}">Log in</a></p>
+    <div class="register-security-note">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 3.5 19 6v5.2c0 4.2-2.7 7.6-7 9.3-4.3-1.7-7-5.1-7-9.3V6l7-2.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Your account details are handled by PolyGlot Connect.
+    </div>
+  </div>
+</section>
 {% endblock %}

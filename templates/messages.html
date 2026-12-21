@@ -4,74 +4,333 @@
 
 {% block content %}
 <style>
-  .messages-page { max-width: 900px; margin: 1.5rem auto; }
-  .messages-page .page-heading { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; }
-  .messages-page .page-heading h1 { margin-bottom: .35rem; }
-  .messages-page .muted { color: #667085; }
-  .messages-page .page-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
-  .messages-page .action-link { display: inline-block; padding: .55rem .85rem; border: 1px solid #cbd5e1; border-radius: 8px; color: #1f2937; text-decoration: none; background: #fff; }
-  .messages-page .action-link:hover { background: #f8fafc; }
-  .messages-page .conversation-list { margin-top: 1.25rem; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #fff; }
-  .messages-page .conversation-row { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.1rem; color: inherit; text-decoration: none; border-bottom: 1px solid #edf0f4; }
-  .messages-page .conversation-row:last-child { border-bottom: 0; }
-  .messages-page .conversation-row:hover { background: #f8fafc; }
-  .messages-page .avatar { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border-radius: 50%; background: #e8eefc; color: #294b91; font-weight: 700; }
-  .messages-page .conversation-main { min-width: 0; flex: 1; }
-  .messages-page .conversation-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
-  .messages-page .partner-name { font-weight: 650; color: #182230; }
-  .messages-page .timestamp { color: #667085; font-size: .82rem; white-space: nowrap; }
-  .messages-page .preview { margin: .3rem 0 0; color: #667085; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .messages-page .empty-state { padding: 2.5rem 1.25rem; text-align: center; }
-  .messages-page .empty-state h2 { margin-top: 0; }
-  .messages-page .status-label { display: inline-block; margin-left: .45rem; padding: .12rem .45rem; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: .72rem; font-weight: 600; }
-  @media (max-width: 600px) {
-    .messages-page .conversation-row { padding: .85rem; gap: .7rem; }
-    .messages-page .avatar { width: 38px; height: 38px; flex-basis: 38px; }
-    .messages-page .conversation-top { align-items: flex-start; flex-direction: column; gap: .15rem; }
-    .messages-page .timestamp { font-size: .75rem; }
+  .pc-inbox {
+    --pc-ink: #17243b;
+    --pc-muted: #786d5f;
+    --pc-teal: #08295f;
+    --pc-teal-dark: #041b45;
+    --pc-line: #eadcb9;
+    --pc-soft: #eff8f5;
+    width: min(100% - 2rem, 1040px);
+    margin: 1.8rem auto 3.5rem;
+    color: var(--pc-ink);
+  }
+  .pc-inbox * { box-sizing: border-box; }
+  .pc-inbox .inbox-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    overflow: hidden;
+    padding: clamp(1.4rem, 4vw, 2.4rem);
+    border: 1px solid #eadcb9;
+    border-radius: 24px;
+    background: linear-gradient(120deg, #eef9f4 0%, #fff8e9 58%, #fff8ee 100%);
+  }
+  .pc-inbox .hero-copy { position: relative; z-index: 1; max-width: 590px; }
+  .pc-inbox .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    margin: 0 0 .75rem;
+    color: var(--pc-teal-dark);
+    font-size: .76rem;
+    font-weight: 800;
+    letter-spacing: .11em;
+    text-transform: uppercase;
+  }
+  .pc-inbox .eyebrow::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #f2ad56;
+  }
+  .pc-inbox h1 {
+    margin: 0;
+    color: var(--pc-ink);
+    font-size: clamp(2rem, 4vw, 3rem);
+    line-height: 1.08;
+    letter-spacing: -.045em;
+  }
+  .pc-inbox .hero-description {
+    max-width: 520px;
+    margin: .8rem 0 0;
+    color: #786d5f;
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+  .pc-inbox .hero-art {
+    position: relative;
+    display: grid;
+    flex: 0 0 150px;
+    width: 150px;
+    height: 126px;
+    place-items: center;
+  }
+  .pc-inbox .hero-art::before,
+  .pc-inbox .hero-art::after {
+    position: absolute;
+    content: "";
+    border-radius: 50%;
+    background: rgba(7, 143, 134, .1);
+  }
+  .pc-inbox .hero-art::before { width: 116px; height: 116px; }
+  .pc-inbox .hero-art::after { width: 82px; height: 82px; background: rgba(242, 173, 86, .16); }
+  .pc-inbox .hero-art svg { position: relative; z-index: 1; width: 74px; height: 74px; }
+  .pc-inbox .hero-art .bubble {
+    position: absolute;
+    z-index: 2;
+    top: 2px;
+    right: 2px;
+    display: grid;
+    width: 42px;
+    height: 34px;
+    place-items: center;
+    border: 1px solid #eadcb9;
+    border-radius: 12px 12px 12px 4px;
+    background: #fff;
+    color: var(--pc-teal-dark);
+    font-size: 1.1rem;
+    box-shadow: 0 5px 15px rgba(30, 64, 75, .08);
+  }
+  .pc-inbox .inbox-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 1.8rem 0 .85rem;
+  }
+  .pc-inbox .inbox-toolbar h2 {
+    margin: 0;
+    color: var(--pc-ink);
+    font-size: 1.18rem;
+    letter-spacing: -.02em;
+  }
+  .pc-inbox .toolbar-hint { margin: .25rem 0 0; color: var(--pc-muted); font-size: .88rem; }
+  .pc-inbox .toolbar-actions { display: flex; gap: .55rem; flex-wrap: wrap; }
+  .pc-inbox .toolbar-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-height: 40px;
+    padding: .6rem .9rem;
+    border: 1px solid #eadcb9;
+    border-radius: 12px;
+    background: #fff;
+    color: #33404f;
+    font-size: .86rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: border-color .18s ease, background .18s ease, transform .18s ease;
+  }
+  .pc-inbox .toolbar-link:hover { border-color: #eadcb9; background: #f7fcf9; transform: translateY(-1px); }
+  .pc-inbox .conversation-panel {
+    overflow: hidden;
+    border: 1px solid var(--pc-line);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 12px 35px rgba(35, 70, 80, .055);
+  }
+  .pc-inbox .conversation-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+    padding: 1.05rem 1.25rem;
+    border-bottom: 1px solid #edf2ef;
+    color: inherit;
+    text-decoration: none;
+    transition: background .18s ease;
+  }
+  .pc-inbox .conversation-row:last-child { border-bottom: 0; }
+  .pc-inbox .conversation-row:hover { background: #fff8e9; }
+  .pc-inbox .conversation-open {
+    display: flex; align-items: center; gap: 1rem; flex: 1; min-width: 0;
+    color: inherit; text-decoration: none;
+  }
+  .pc-inbox .row-actions { flex: 0 0 auto; display: flex; align-items: center; gap: .45rem; }
+  .pc-inbox .archive-form { margin: 0; }
+  .pc-inbox .archive-button {
+    min-height: 36px; padding: .45rem .7rem; border: 1px solid #eadcb9;
+    border-radius: 10px; background: #fff; color: #33404f; font: inherit;
+    font-size: .78rem; font-weight: 750; cursor: pointer;
+  }
+  .pc-inbox .archive-button:hover { background: #fff4df; border-color: #e7c98d; }
+  .pc-inbox .toolbar-link-active { background: #eff8f5; border-color: #cfe4dc; }
+  .pc-inbox .avatar {
+    display: grid;
+    flex: 0 0 50px;
+    width: 50px;
+    height: 50px;
+    place-items: center;
+    border: 1px solid #d8eee6;
+    border-radius: 17px;
+    background: linear-gradient(145deg, #fff0bf, #eef4fb);
+    color: #041b45;
+    font-size: 1.12rem;
+    font-weight: 800;
+  }
+  .pc-inbox .conversation-main { flex: 1; min-width: 0; }
+  .pc-inbox .conversation-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .pc-inbox .partner-name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .45rem;
+    min-width: 0;
+    color: var(--pc-ink);
+    font-size: .98rem;
+    font-weight: 800;
+  }
+  .pc-inbox .status-label {
+    display: inline-flex;
+    align-items: center;
+    padding: .2rem .48rem;
+    border: 1px solid #e7e9eb;
+    border-radius: 999px;
+    background: #f5f6f7;
+    color: #77818c;
+    font-size: .68rem;
+    font-weight: 750;
+  }
+  .pc-inbox .timestamp { flex: 0 0 auto; color: #82909b; font-size: .76rem; white-space: nowrap; }
+  .pc-inbox .preview {
+    overflow: hidden;
+    margin: .35rem 0 0;
+    color: #786d5f;
+    font-size: .9rem;
+    line-height: 1.45;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pc-inbox .row-arrow {
+    flex: 0 0 auto;
+    color: #9aa9a9;
+    font-size: 1.35rem;
+    transition: transform .18s ease, color .18s ease;
+  }
+  .pc-inbox .conversation-row:hover .row-arrow { color: var(--pc-teal); transform: translateX(3px); }
+  .pc-inbox .empty-state { padding: clamp(2rem, 6vw, 3.5rem) 1.25rem; text-align: center; }
+  .pc-inbox .empty-icon {
+    display: grid;
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 1.15rem;
+    place-items: center;
+    border-radius: 25px;
+    background: #fff8e9;
+    color: var(--pc-teal-dark);
+    font-size: 2rem;
+  }
+  .pc-inbox .empty-state h2 { margin: 0; color: var(--pc-ink); font-size: 1.35rem; }
+  .pc-inbox .empty-state p { max-width: 470px; margin: .55rem auto 0; color: var(--pc-muted); line-height: 1.6; }
+  .pc-inbox .empty-state .toolbar-link { margin-top: 1.15rem; border-color: var(--pc-teal); background: var(--pc-teal); color: #fff; }
+  .pc-inbox .empty-state .toolbar-link:hover { background: var(--pc-teal-dark); }
+  @media (max-width: 680px) {
+    .pc-inbox { width: min(100% - 1.1rem, 1040px); margin-top: 1rem; }
+    .pc-inbox .inbox-hero { padding: 1.35rem; border-radius: 19px; }
+    .pc-inbox .hero-art { flex-basis: 82px; width: 82px; height: 82px; }
+    .pc-inbox .hero-art::before { width: 78px; height: 78px; }
+    .pc-inbox .hero-art::after { width: 55px; height: 55px; }
+    .pc-inbox .hero-art svg { width: 53px; height: 53px; }
+    .pc-inbox .hero-art .bubble { top: -3px; right: -4px; width: 32px; height: 27px; font-size: .9rem; }
+    .pc-inbox .inbox-toolbar { align-items: flex-start; flex-direction: column; }
+    .pc-inbox .toolbar-actions { width: 100%; }
+    .pc-inbox .toolbar-link { flex: 1; }
+    .pc-inbox .conversation-row { gap: .55rem; padding: .9rem; }
+    .pc-inbox .conversation-open { gap: .75rem; }
+    .pc-inbox .archive-button { padding: .4rem .5rem; font-size: .72rem; }
+    .pc-inbox .avatar { width: 43px; height: 43px; flex-basis: 43px; border-radius: 14px; }
+    .pc-inbox .conversation-top { align-items: flex-start; flex-direction: column; gap: .2rem; }
+    .pc-inbox .timestamp { font-size: .72rem; }
+  }
+  @media (max-width: 390px) {
+    .pc-inbox .hero-art { display: none; }
+    .pc-inbox .toolbar-actions { flex-direction: column; }
   }
 </style>
 
-<div class="messages-page">
-  <div class="page-heading">
-    <div>
-      <h1>Messages</h1>
-      <p class="muted">Your conversations with language-exchange partners.</p>
+<div class="pc-inbox">
+  <section class="inbox-hero" aria-labelledby="inbox-title">
+    <div class="hero-copy">
+      <p class="eyebrow">Your conversations</p>
+      <h1 id="inbox-title">A little message can start a big connection.</h1>
+      <p class="hero-description">Keep in touch with your language-exchange partners and pick up where your last conversation left off.</p>
     </div>
-    <div class="page-actions">
-      <a class="action-link" href="{{ url_for('messages.list_session_notes') }}">My Session Notes</a>
-      <a class="action-link" href="{{ url_for('sessions.user_sessions', user_id=current_user.user_id) }}">My Sessions</a>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M17 47.5C17 30.655 30.655 17 47.5 17H72C76.418 17 80 20.582 80 25V50C80 54.418 76.418 58 72 58H45L30 70V58.9C22.55 55.75 17 52.2 17 47.5Z" fill="#fff" stroke="#08295f" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="36" cy="38" r="4" fill="#F0B35D"/>
+        <circle cx="49" cy="38" r="4" fill="#F0B35D"/>
+        <circle cx="62" cy="38" r="4" fill="#F0B35D"/>
+        <path d="M54 66.5C54 59.044 60.044 53 67.5 53H79C82.866 53 86 56.134 86 60V72C86 75.866 82.866 79 79 79H68L59 86V78.8C56.1 76.4 54 71.7 54 66.5Z" fill="#F7C66F" stroke="#D99C48" stroke-width="2.5" stroke-linejoin="round"/>
+      </svg>
+      <span class="bubble">✦</span>
+    </div>
+  </section>
+
+  <div class="inbox-toolbar">
+    <div>
+      <h2>Inbox</h2>
+      <p class="toolbar-hint">Your latest messages, all in one place.</p>
+    </div>
+    <div class="toolbar-actions">
+      {% if archived_view %}
+        <a class="toolbar-link" href="{{ url_for('messages.inbox') }}">← Back to Inbox</a>
+      {% else %}
+        <a class="toolbar-link" href="{{ url_for('messages.archived_inbox') }}">Archived conversations</a>
+      {% endif %}
+      <a class="toolbar-link" href="{{ url_for('messages.list_session_notes') }}">My Session Notes <span aria-hidden="true">↗</span></a>
+      <a class="toolbar-link" href="{{ url_for('sessions.user_sessions', user_id=current_user.user_id) }}">My Sessions <span aria-hidden="true">↗</span></a>
     </div>
   </div>
 
   {% if conversations %}
-    <div class="conversation-list" aria-label="Your conversations">
+    <section class="conversation-panel" aria-label="Your conversations">
       {% for item in conversations %}
-        <a class="conversation-row" href="{{ url_for('messages.conversation', partner_id=item.partner_id) }}" data-message-id="{{ item.message_id }}">
-          <div class="avatar" aria-hidden="true">{{ (item.partner_name or 'U')[:1]|upper }}</div>
-          <div class="conversation-main">
-            <div class="conversation-top">
-              <span class="partner-name">
-                {{ item.partner_name }}
-                {% if not item.partner_is_active %}<span class="status-label">Inactive</span>{% endif %}
-              </span>
-              <time class="timestamp" datetime="{{ item.latest_sent_at.isoformat() if item.latest_sent_at else '' }}">
-                {{ item.latest_sent_at_local.strftime('%d %b %Y, %H:%M') if item.latest_sent_at_local else '' }}
-              </time>
+        <article class="conversation-row" data-message-id="{{ item.message_id }}">
+          <a class="conversation-open" href="{{ url_for('messages.conversation', partner_id=item.partner_id) }}">
+            <div class="avatar" aria-hidden="true">{{ (item.partner_name or 'U')[:1]|upper }}</div>
+            <div class="conversation-main">
+              <div class="conversation-top">
+                <span class="partner-name">
+                  {{ item.partner_name }}
+                  {% if not item.partner_is_active %}<span class="status-label">Inactive account</span>{% endif %}
+                </span>
+                <time class="timestamp" datetime="{{ item.latest_sent_at.isoformat() if item.latest_sent_at else '' }}">
+                  {{ item.latest_sent_at_local.strftime('%d %b %Y, %H:%M') if item.latest_sent_at_local else '' }}
+                </time>
+              </div>
+              <p class="preview">{% if item.sender_id == current_user.user_id and not item.latest_message_is_deleted %}You: {% endif %}{{ item.latest_message }}</p>
             </div>
-            <p class="preview">
-              {% if item.sender_id == current_user.user_id %}You: {% endif %}{{ item.latest_message }}
-            </p>
+            <span class="row-arrow" aria-hidden="true">›</span>
+          </a>
+          <div class="row-actions">
+            <form class="archive-form" method="post" action="{{ url_for('messages.restore_conversation' if archived_view else 'messages.archive_conversation', partner_id=item.partner_id) }}" onsubmit="return confirm('Archive this conversation? You can restore it later.');">
+              <button class="archive-button" type="submit">{{ 'Restore' if archived_view else 'Archive' }}</button>
+            </form>
           </div>
-        </a>
+        </article>
       {% endfor %}
-    </div>
+    </section>
   {% else %}
-    <section class="conversation-list empty-state">
-      <h2>No conversations yet</h2>
-      <p class="muted">Your inbox will show a partner after you exchange the first message.</p>
-      <p class="muted">Messaging is available after you have an accepted or completed session together.</p>
-      <a class="action-link" href="{{ url_for('sessions.user_sessions', user_id=current_user.user_id) }}">View My Sessions</a>
+    <section class="conversation-panel empty-state">
+      <div class="empty-icon" aria-hidden="true">✉</div>
+      <h2>{{ 'No archived conversations' if archived_view else 'No conversations yet' }}</h2>
+      <p>{% if archived_view %}Conversations you archive will appear here. You can restore them whenever you want.{% else %}Your inbox will show a partner after you exchange your first message. Messaging is available after you have an accepted or completed session together.{% endif %}</p>
+      {% if archived_view %}
+        <a class="toolbar-link" href="{{ url_for('messages.inbox') }}">Back to Inbox <span aria-hidden="true">→</span></a>
+      {% else %}
+        <a class="toolbar-link" href="{{ url_for('sessions.user_sessions', user_id=current_user.user_id) }}">View My Sessions <span aria-hidden="true">→</span></a>
+      {% endif %}
     </section>
   {% endif %}
 </div>
