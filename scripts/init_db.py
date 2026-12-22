@@ -3,7 +3,7 @@
 Usage (from the project root):
     python scripts/init_db.py
 
-Drops the 11 project tables if they exist, then runs every file in
+Drops the 12 project tables if they exist, then runs every file in
 sql/schema/ and sql/seed/ in file-name order (foreign-key order).
 """
 import os
@@ -19,7 +19,7 @@ except ImportError:
     pass
 
 ROOT = Path(__file__).resolve().parent.parent
-TABLES = ["Partner_Matches", "Reports", "Reviews", "Session_Notes", "Messages",
+TABLES = ["Conversation_Archives","Partner_Matches", "Reports", "Reviews", "Session_Notes", "Messages",
           "Sessions", "Availabilities", "User_Languages", "Languages", "Users", "Roles"]
 
 

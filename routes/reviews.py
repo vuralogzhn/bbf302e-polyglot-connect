@@ -169,6 +169,20 @@ def submit_review(session_id):
     flash(f"Your review for {session_record['reviewee_name']} has been saved.", "ok")
     return redirect(url_for("reviews.user_reviews", user_id=session_record["reviewee_id"]))
 
+@reviews_bp.route("/sessions/<int:session_id>/review/delete", methods=["POST"])
+def delete_review(session_id):
+    uid = session.get("user_id")
+    if uid is None:
+        return redirect(url_for("users.login"))
+    rows = db.execute(
+        "DELETE FROM Reviews WHERE session_id = %(sid)s AND reviewer_id = %(uid)s RETURNING review_id",
+        {"sid": session_id, "uid": uid},
+    )
+    if not rows:
+        abort(404)
+    flash("Your review was deleted.", "ok")
+    return redirect(url_for("sessions.user_sessions", user_id=uid))
+
 
 @reviews_bp.route("/users/<int:user_id>/reviews")
 def user_reviews(user_id):
@@ -206,6 +220,8 @@ def top_rated():
     return render_template("table.html", title="Top-rated users",
                            subtitle="CQ-05: AVG + COUNT + GROUP BY + HAVING COUNT(*) >= 3",
                            rows=rows)
+
+
 
 
 # ----------------------------------------------------------- FR-09 / FR-10: Reports

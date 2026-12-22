@@ -429,23 +429,23 @@
   {% if session.get('user_id') %}
     <nav class="profile-actions" aria-label="Profile shortcuts">
       <a class="profile-action" href="{{ url_for('sessions.user_sessions', user_id=session['user_id']) }}">
-        <span aria-hidden="true">◷</span> My Sessions (FR-05) <span aria-hidden="true">→</span>
+        <span aria-hidden="true">◷</span> My Sessions <span aria-hidden="true">→</span>
       </a>
       <a class="profile-action secondary" href="{{ url_for('languages.user_languages', user_id=session['user_id']) }}">
-        <span aria-hidden="true">文</span> My Languages (FR-03) <span aria-hidden="true">→</span>
+        <span aria-hidden="true">文</span> My Languages <span aria-hidden="true">→</span>
       </a>
       <a class="profile-action secondary" href="{{ url_for('reviews.my_reports', user_id=session['user_id']) }}">
-        <span aria-hidden="true">⚑</span> My Reports (FR-09) <span aria-hidden="true">→</span>
+        <span aria-hidden="true">⚑</span> My Reports <span aria-hidden="true">→</span>
       </a>
       {% if session.get('role') == 'Admin' %}
         <a class="profile-action secondary" href="{{ url_for('users.admin_users') }}">
-          <span aria-hidden="true">▦</span> Admin Users &amp; CQ-01 <span aria-hidden="true">→</span>
+          <span aria-hidden="true">▦</span> Admin Users &amp; <span aria-hidden="true">→</span>
         </a>
         <a class="profile-action secondary" href="{{ url_for('reviews.admin_reports') }}">
-          <span aria-hidden="true">⚑</span> Admin Reports (FR-10) <span aria-hidden="true">→</span>
+          <span aria-hidden="true">⚑</span> Admin Reports <span aria-hidden="true">→</span>
         </a>
         <a class="profile-action secondary" href="{{ url_for('languages.list_languages') }}">
-          <span aria-hidden="true">文</span> Language Catalogue (FR-02) <span aria-hidden="true">→</span>
+          <span aria-hidden="true">文</span> Language Catalogue <span aria-hidden="true">→</span>
         </a>
       {% endif %}
     </nav>
@@ -459,7 +459,7 @@
         <h2 id="edit-profile-heading">Edit your profile</h2>
         <p>Keep your details up to date so your language partners can get to know you.</p>
       </div>
-      <span class="edit-tag">FR-01 · Profile</span>
+      <span class="edit-tag">Profile</span>
     </div>
 
     <form method="post" action="{{ url_for('users.update_profile', user_id=user.user_id) }}">

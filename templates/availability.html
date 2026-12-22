@@ -327,7 +327,7 @@
 <section class="availability-page">
   <header class="availability-hero">
     <div>
-      <div class="availability-kicker"><span aria-hidden="true">✦</span> FR-04 · Weekly schedule</div>
+      <div class="availability-kicker"><span aria-hidden="true">✦</span> Weekly schedule</div>
       <h1>Make time for a new conversation.</h1>
       <p>Choose the hours that work for you. Your availability helps find language partners who can practise when you can.</p>
     </div>
@@ -415,7 +415,7 @@
     <aside class="availability-form-card">
       <div class="availability-kicker">＋ Add a time slot</div>
       <h2>When are you free?</h2>
-      <p>Add a recurring weekly window when you are available for language practice. Use 24-hour time (HH:MM), for example 18:30.</p>
+      <p>  </p>
 
       <form method="post" action="{{ url_for('matching.add_availability', user_id=user.user_id) }}">
         <div class="availability-field">
@@ -447,10 +447,7 @@
         <button class="availability-add-button" type="submit">Add availability <span aria-hidden="true">→</span></button>
       </form>
 
-      <div class="availability-note">
-        <span aria-hidden="true">ⓘ</span>
-        <div><strong>A quick scheduling note</strong><br>Overlapping slots on the same day are rejected by the database (EXCLUDE constraint). A slot cannot cross midnight: enter 23:00-24:00 as 23:00-23:59 and add the rest to the next day.</div>
-      </div>
+     
     </aside>
   </div>
 

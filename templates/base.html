@@ -386,8 +386,8 @@
         <a href="{{ url_for('languages.search_users') }}">Discover</a>
         {% if session.get('user_id') %}
           <a href="{{ url_for('matching.partner_discovery', user_id=session['user_id']) }}"
-             title="FR-11 · CQ-03 · Partner discovery"
-             aria-label="Open FR-11 partner discovery and saved partners">Partner discovery</a>
+             title="· Partner discovery"
+             aria-label="Open partner discovery and saved partners">Partner discovery</a>
           <a href="{{ url_for('sessions.user_sessions', user_id=session['user_id']) }}">Sessions</a>
           <a href="{{ url_for('messages.inbox') }}">Messages</a>
           <a href="{{ url_for('users.user_profile', user_id=session['user_id']) }}">My profile</a>
