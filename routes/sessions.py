@@ -451,11 +451,12 @@ def complete_session(user_id, session_id):
            WHERE session_id = %(sid)s
              AND (sender_id = %(uid)s OR receiver_id = %(uid)s)
              AND status = 'Accepted'
+             AND scheduled_start <= CURRENT_TIMESTAMP
            RETURNING session_id""",
         {"sid": session_id, "uid": user_id},
     )
     if not rows:
-        flash("Only Accepted sessions can be marked as Completed.", "error")
+        flash("Only Accepted sessions that have already started can be marked as Completed.", "error")
     else:
         flash("Session marked as Completed. Participants can now leave reviews.", "ok")
     return redirect(url_for("sessions.user_sessions", user_id=user_id))
