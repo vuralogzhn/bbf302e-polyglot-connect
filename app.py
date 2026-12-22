@@ -1,7 +1,7 @@
 """PolyGlot Connect - Flask application (BBF 302E Database Systems, Fall 2026)."""
 import os
 
-from flask import Flask, abort, render_template, request
+from flask import Flask, abort, render_template, request, session
 from routes.languages import languages_bp
 from routes.messages import messages_bp
 import psycopg
@@ -25,7 +25,7 @@ app.register_blueprint(messages_bp)
 
 TABLES = ["Roles", "Users", "Languages", "User_Languages", "Availabilities",
           "Sessions", "Messages", "Session_Notes", "Reviews", "Reports",
-          "Partner_Matches"]
+          "Partner_Matches", "Conversation_Archives"]
 
 
 @app.route("/")
@@ -36,6 +36,8 @@ def index():
 @app.route("/db-check")
 def db_check():
     """Proves the Flask -> PostgreSQL connection: server version + row count of every table."""
+    if session.get("role") != "Admin":
+        abort(403)
     version = db.query("SELECT version() AS version")[0]["version"]
     counts_sql = " UNION ALL ".join(
         f"SELECT '{t}' AS table_name, COUNT(*) AS row_count FROM {t}" for t in TABLES
