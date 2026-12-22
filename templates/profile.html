@@ -439,7 +439,7 @@
       </a>
       {% if session.get('role') == 'Admin' %}
         <a class="profile-action secondary" href="{{ url_for('users.admin_users') }}">
-          <span aria-hidden="true">▦</span> Admin Users &amp; <span aria-hidden="true">→</span>
+          <span aria-hidden="true">▦</span> Admin Users <span aria-hidden="true">→</span>
         </a>
         <a class="profile-action secondary" href="{{ url_for('reviews.admin_reports') }}">
           <span aria-hidden="true">⚑</span> Admin Reports <span aria-hidden="true">→</span>
