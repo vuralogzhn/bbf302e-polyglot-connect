@@ -519,7 +519,7 @@ def anonymize_inactive_with_history(users, sessions, reviews, reports, messages)
 
 
 # ----------------------------------------------------------------- validation (revised Milestone 2 rules)
-def validate(users, avail, pairs, matches, sessions, messages, notes, reviews, reports):
+def validate(users, avail, pairs, matches, sessions, messages, notes, reviews, reports, archives):
     errors = []
 
     def check(cond, msg):
@@ -586,6 +586,18 @@ def validate(users, avail, pairs, matches, sessions, messages, notes, reviews, r
         check(m["pair"] not in last or m["sent_at"] > last[m["pair"]], "message: timestamps increase")
         last[m["pair"]] = m["sent_at"]
         check(m["sent_at"] <= REF, "message: not in the future")
+    archive_pairs = set()
+    for archive in archives:
+        user, partner = archive["user"], archive["partner"]
+        pair = frozenset((user, partner))
+        check(user in uid and partner in uid, "archive: users must exist")
+        check(user != partner, "archive: user <> partner")
+        check((user, partner) not in archive_pairs, "archive: unique (user, partner)")
+        archive_pairs.add((user, partner))
+        check(pair in last, "archive: conversation must have messages")
+        archived_at = archive["archived_at"]
+        check(archived_at is not None and archived_at <= REF and (pair not in last or last[pair] <= archived_at),
+              "archive: timestamp must not precede the last message or be in the future")
     for n in notes:
         s = n["session_obj"]
         check(n["author"] in (s["sender"], s["receiver"]), "note: author must be a participant")
@@ -664,7 +676,7 @@ def main():
     reviews = gen_reviews(sessions, rng, plan["Reviews"])
     reports = gen_reports(sessions, users, rng, plan["Reports"])
     archives = gen_conversation_archives(messages, rng, plan["Conversation_Archives"])
-    validate(users, avail, pairs, matches, sessions, messages, notes, reviews, reports)
+    validate(users, avail, pairs, matches, sessions, messages, notes, reviews, reports, archives)
     anonymize_inactive_with_history(users, sessions, reviews, reports, messages)
     print("All integrity rules of the revised Milestone 2 hold for the generated data.")
 
