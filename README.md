@@ -47,6 +47,6 @@ sql/queries/           Complex queries (CQ-01 ... CQ-06)
    ```
    flask --app app run --debug
    ```
-   Open http://127.0.0.1:5000 and check `/db-check`.
+   Open http://127.0.0.1:5000, log in as admin@mail.polyglot.example (password demo1234) and check /db-check.
 
 Demo accounts use the password `demo1234` (only its hash is stored).
