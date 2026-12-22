@@ -224,6 +224,11 @@
       </div>
       <p class="review-footnote">One review is allowed from each participant for a completed session. Submitting again updates your own review.</p>
     </form>
+    {% if existing_review %}
+      <form method="post" action="{{ url_for('reviews.delete_review', session_id=session_record.session_id) }}" onsubmit="return confirm('Delete your review?');">
+        <button class="review-btn review-btn-secondary" type="submit">Delete review</button>
+      </form>
+    {% endif %}
   </section>
 </main>
 {% endblock %}
