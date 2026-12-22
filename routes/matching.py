@@ -172,8 +172,19 @@ def add_availability(user_id):
     get_user_or_404(user_id)
     try:
         db.execute(
+            # A slot that crosses midnight (e.g. Mon 22:00-01:00) is stored as two
+            # slots: Mon 22:00-24:00 and Tue 00:00-01:00. One statement, so both
+            # rows are saved or none of them.
             """INSERT INTO Availabilities (user_id, day_of_week, start_time, end_time)
-               VALUES (%(uid)s, %(day)s, %(start)s, %(end)s)
+               SELECT s.uid, s.day, s.start_t,
+                      CASE WHEN s.end_t < s.start_t THEN TIME '24:00' ELSE s.end_t END
+               FROM (SELECT %(uid)s::INT AS uid, %(day)s::INT AS day,
+                            %(start)s::TIME AS start_t, %(end)s::TIME AS end_t) AS s
+               UNION ALL
+               SELECT s.uid, s.day %% 7 + 1, TIME '00:00', s.end_t
+               FROM (SELECT %(uid)s::INT AS uid, %(day)s::INT AS day,
+                            %(start)s::TIME AS start_t, %(end)s::TIME AS end_t) AS s
+               WHERE s.end_t < s.start_t AND s.end_t > TIME '00:00'
                RETURNING availability_id""",
             {"uid": user_id,
              "day": request.form.get("day_of_week", type=int),
@@ -198,7 +209,9 @@ def update_availability(user_id, availability_id):
     try:
         rows = db.execute(
             """UPDATE Availabilities
-               SET day_of_week = %(day)s, start_time = %(start)s, end_time = %(end)s
+               SET day_of_week = %(day)s, start_time = %(start)s,
+                   end_time = CASE WHEN %(end)s::TIME = TIME '00:00' THEN TIME '24:00'
+                                   ELSE %(end)s::TIME END
                WHERE availability_id = %(aid)s AND user_id = %(uid)s
                RETURNING availability_id""",
             {"aid": availability_id, "uid": user_id,
