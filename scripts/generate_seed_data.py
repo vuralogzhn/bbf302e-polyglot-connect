@@ -22,7 +22,7 @@ Partner_Matches status 'Expired' and Partner_Matches.updated_at.
 Files (foreign-key order):
     01_roles.sql  02_languages.sql  03_users.sql  04_user_languages.sql  05_availabilities.sql
     06_sessions.sql  07_partner_matches.sql  08_messages.sql  09_session_notes.sql
-    10_reviews.sql  11_reports.sql
+    10_reviews.sql  11_reports.sql  12_conversation_archives.sql
 """
 import argparse
 import math
@@ -75,7 +75,7 @@ DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
 
 PLAN = {"Roles": 2, "Languages": 20, "Users": 500, "User_Languages": 1500, "Availabilities": 2000,
         "Sessions": 1200, "Partner_Matches": 1500, "Messages": 3000, "Session_Notes": 800,
-        "Reviews": 600, "Reports": 150}
+        "Reviews": 600, "Reports": 150, "Conversation_Archives": 150}
 
 INTERESTS = ["travel", "cooking", "music", "football", "photography", "hiking", "cinema",
              "reading", "gaming", "technology", "art", "history"]
@@ -433,6 +433,20 @@ def gen_messages(sessions, users, rng, target):
     return messages[:target]
 
 
+def gen_conversation_archives(messages, rng, target):
+    latest = {}
+    for message in messages:
+        pair = tuple(sorted((message["sender"], message["receiver"])))
+        latest[pair] = max(latest.get(pair, message["sent_at"]), message["sent_at"])
+    pairs = rng.sample(list(latest), min(target, len(latest)))
+    archives = []
+    for pair in pairs:
+        user, partner = pair if rng.choice((True, False)) else pair[::-1]
+        archives.append({"user": user, "partner": partner,
+                         "archived_at": latest[pair] + timedelta(minutes=1)})
+    return archives
+
+
 def gen_notes(sessions, rng, target):
     notes = []
     completed = [s for s in sessions if s["status"] == "Completed"]
@@ -630,7 +644,7 @@ def main():
 
     names = ["01_roles.sql", "02_languages.sql", "03_users.sql", "04_user_languages.sql", "05_availabilities.sql",
              "06_sessions.sql", "07_partner_matches.sql", "08_messages.sql", "09_session_notes.sql",
-             "10_reviews.sql", "11_reports.sql"]
+             "10_reviews.sql", "11_reports.sql", "12_conversation_archives.sql"]
     print("Preparing seed folder:")
     prepare_out_dir(args.out, set(names), args.clean)
 
@@ -649,6 +663,7 @@ def main():
     notes = gen_notes(sessions, rng, plan["Session_Notes"])
     reviews = gen_reviews(sessions, rng, plan["Reviews"])
     reports = gen_reports(sessions, users, rng, plan["Reports"])
+    archives = gen_conversation_archives(messages, rng, plan["Conversation_Archives"])
     validate(users, avail, pairs, matches, sessions, messages, notes, reviews, reports)
     anonymize_inactive_with_history(users, sessions, reviews, reports, messages)
     print("All integrity rules of the revised Milestone 2 hold for the generated data.")
@@ -719,13 +734,18 @@ def main():
                     [[str(r["reporter"]), str(r["reported"]), q(r["reason"]), q(r["status"]), ts(r["created"])]
                      for r in reports]))
 
+    wr("12_conversation_archives.sql", "Conversation_Archives: archived conversations with existing messages",
+       insert_block("Conversation_Archives", ["user_id", "partner_id", "archived_at"],
+                    [[str(a["user"]), str(a["partner"]), ts(a["archived_at"])] for a in archives]))
+
     counts = {"Roles": 2, "Languages": len(LANGS), "Users": len(users), "User_Languages": len(ul_rows),
               "Availabilities": len(av_rows), "Sessions": len(sessions), "Partner_Matches": len(matches),
-              "Messages": len(messages), "Session_Notes": len(notes), "Reviews": len(reviews), "Reports": len(reports)}
-    print("\nTable            M2 plan (scaled)   generated")
+              "Messages": len(messages), "Session_Notes": len(notes), "Reviews": len(reviews), "Reports": len(reports),
+              "Conversation_Archives": len(archives)}
+    print("\nTable                   M2 plan (scaled)   generated")
     for table, planned in plan.items():
-        print(f"  {table:<16}{planned:>10}{counts[table]:>14}")
-    print(f"  {'TOTAL':<16}{sum(plan.values()):>10}{sum(counts.values()):>14}")
+        print(f"  {table:<24}{planned:>10}{counts[table]:>14}")
+    print(f"  {'TOTAL':<24}{sum(plan.values()):>10}{sum(counts.values()):>14}")
     statuses = defaultdict(int)
     for s in sessions:
         statuses[s["status"]] += 1
