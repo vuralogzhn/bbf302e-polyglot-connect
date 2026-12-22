@@ -3,43 +3,496 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08295f">
+  <meta name="description" content="PolyGlot Connect brings language learners together for real conversations.">
   <title>{% block title %}PolyGlot Connect{% endblock %}</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; color: #222; }
-    nav a { margin-right: 1rem; }
-    table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
-    th, td { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; }
-    th { background: #f3f3f3; }
-    .muted { color: #666; font-size: .9rem; }
-    .flash-error { color: crimson; }
-    .flash-ok { color: green; }
+    :root {
+      color-scheme: light;
+      --ink: #17243b;
+      --muted: #786d5f;
+      --teal: #08295f;
+      --teal-dark: #041b45;
+      --teal-soft: #fff0bf;
+      --coral: #e7a72b;
+      --gold: #f5c542;
+      --paper: #fffdf7;
+      --page: #fff8e9;
+      --line: #eadcb9;
+      --shadow: 0 18px 50px rgba(45, 34, 13, .09);
+    }
+
+    * { box-sizing: border-box; }
+    html { min-width: 320px; scroll-behavior: smooth; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      color: var(--ink);
+      background: var(--page);
+      font-family: Inter, "Aptos", "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    a { color: inherit; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+    textarea:focus-visible { outline: 3px solid rgba(7, 155, 145, .35); outline-offset: 3px; }
+
+    .site-header {
+      position: relative;
+      z-index: 10;
+      background: #ffffff;
+      border-bottom: 1px solid #e7efeb;
+    }
+    .nav-shell {
+      width: min(1440px, calc(100% - 48px));
+      min-height: 84px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .brand {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 11px;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .brand-mark {
+      width: 58px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      color: var(--teal);
+    }
+    .brand-mark svg { display: block; width: 58px; height: 48px; }
+    .brand-copy { display: grid; gap: 3px; line-height: 1; }
+    .brand-copy strong { font-size: 19px; font-weight: 900; letter-spacing: -.055em; }
+    .brand-copy small { color: #81909d; font-size: 9px; font-weight: 900; letter-spacing: .25em; }
+
+    .primary-nav {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: nowrap;
+      gap: 3px;
+      min-width: 0;
+    }
+    .primary-nav a {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 0 10px;
+      border-radius: 999px;
+      color: #536276;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 760;
+      white-space: nowrap;
+      transition: color .18s ease, background .18s ease, transform .18s ease;
+    }
+    .primary-nav a:hover { color: var(--teal-dark); background: #eef8f5; }
+    .primary-nav a.nav-cta {
+      min-height: 44px;
+      margin-left: 2px;
+      padding: 0 18px;
+      color: #fff;
+      background: linear-gradient(135deg, #13afa2, #078c83);
+      box-shadow: 0 7px 16px rgba(7, 155, 145, .17);
+    }
+    .primary-nav a.nav-cta:hover {
+      color: #fff;
+      background: #041b45;
+      transform: translateY(-1px);
+    }
+
+    .page-main {
+      width: min(1320px, calc(100% - 64px));
+      min-height: calc(100vh - 170px);
+      flex: 1 0 auto;
+      margin: 30px auto 64px;
+    }
+    .page-main.home-main {
+      width: min(1440px, calc(100% - 64px));
+      min-height: 0;
+      margin: 24px auto 70px;
+    }
+    .flash-stack {
+      width: min(1320px, calc(100% - 64px));
+      margin: 16px auto 0;
+    }
+    .flash-message {
+      margin: 8px 0;
+      padding: 12px 15px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      font-size: 13px;
+    }
+    .flash-error { color: #9d302d; border-color: #f0d1cf; background: #fff7f6; }
+    .flash-ok { color: #176344; border-color: #cce7d9; background: #f3fbf6; }
+    .muted { color: var(--muted); font-size: .92rem; }
+
+    table {
+      width: 100%;
+      margin-top: 1rem;
+      border-collapse: collapse;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+    th, td { padding: .75rem .85rem; border-bottom: 1px solid var(--line); text-align: left; }
+    th { color: #35475a; background: #eff7f4; font-size: .92rem; }
+    td { background: #fff; }
+    tr:last-child td { border-bottom: 0; }
+    input, select, textarea {
+      max-width: 100%;
+      padding: .68rem .78rem;
+      border: 1px solid #d5e2dd;
+      border-radius: 10px;
+      color: var(--ink);
+      background: #fff;
+      font: inherit;
+    }
+    button, input[type="submit"] {
+      padding: .68rem 1rem;
+      border: 0;
+      border-radius: 10px;
+      color: #fff;
+      background: var(--teal);
+      font: inherit;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    button:hover, input[type="submit"]:hover { background: var(--teal-dark); }
+
+    .site-footer {
+      border-top: 1px solid #e5eeea;
+      background: #ffffff;
+    }
+    .footer-inner {
+      width: min(1380px, calc(100% - 64px));
+      min-height: 76px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      color: #83909b;
+      font-size: 11px;
+    }
+    .footer-brand { color: #46586a; font-weight: 850; letter-spacing: -.02em; }
+    .footer-note { text-align: right; }
+
+    @media (max-width: 980px) {
+      .nav-shell { width: min(1440px, calc(100% - 40px)); min-height: 76px; gap: 12px; }
+      .primary-nav { gap: 1px; flex-wrap: wrap; }
+      .primary-nav a { padding: 0 9px; font-size: 11px; }
+      .page-main, .page-main.home-main { width: min(100% - 40px, 1320px); }
+      .flash-stack, .footer-inner { width: min(100% - 40px, 1320px); }
+    }
+    @media (max-width: 680px) {
+      .nav-shell {
+        width: calc(100% - 28px);
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px 0 12px;
+      }
+      .brand-mark { width: 48px; height: 40px; }
+      .brand-mark svg { width: 48px; height: 40px; }
+      .brand-copy strong { font-size: 17px; }
+      .primary-nav { justify-content: flex-start; width: 100%; gap: 2px; }
+      .primary-nav a { min-height: 36px; padding: 0 10px; font-size: 11px; }
+      .primary-nav a.nav-cta { min-height: 38px; margin-left: 0; padding: 0 14px; }
+      .page-main, .page-main.home-main { width: calc(100% - 28px); margin: 18px auto 46px; }
+      .flash-stack, .footer-inner { width: calc(100% - 28px); }
+      .footer-inner { align-items: flex-start; flex-direction: column; justify-content: center; padding: 16px 0; gap: 5px; }
+      .footer-note { text-align: left; }
+      table { display: block; overflow-x: auto; white-space: nowrap; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+
+    /* Compact navigation: the most-used actions stay visible; secondary links live under More. */
+    .nav-shell { position: relative; }
+    .primary-nav { gap: 2px; }
+    .primary-nav a { padding: 0 8px; font-size: 11.5px; }
+    .nav-more { position: relative; flex: 0 0 auto; }
+    .nav-more > summary {
+      display: inline-flex;
+      min-height: 42px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 10px;
+      border-radius: 999px;
+      color: #fff8e9;
+      font-size: 11.5px;
+      font-weight: 760;
+      white-space: nowrap;
+      cursor: pointer;
+      list-style: none;
+    }
+    .nav-more > summary::-webkit-details-marker { display: none; }
+    .nav-more > summary:hover,
+    .nav-more[open] > summary { color: #08295f; background: #fff0bf; }
+    .nav-more-panel {
+      position: absolute;
+      z-index: 30;
+      top: calc(100% + 10px);
+      right: 0;
+      display: grid;
+      width: 230px;
+      gap: 3px;
+      padding: 9px;
+      border: 1px solid #eadcb9;
+      border-radius: 15px;
+      background: #fffdf7;
+      box-shadow: 0 18px 38px rgba(4, 27, 69, .18);
+    }
+    .primary-nav .nav-more-panel a {
+      min-height: 38px;
+      justify-content: flex-start;
+      padding: 0 11px;
+      border-radius: 9px;
+      color: #17243b !important;
+      font-size: 12px;
+    }
+    .primary-nav .nav-more-panel a:hover {
+      color: #08295f !important;
+      background: #fff0bf !important;
+    }
+    .nav-more-divider, .mobile-nav-divider {
+      padding: 9px 11px 4px;
+      color: #95805a;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .mobile-nav { display: none; }
+
+    @media (max-width: 1180px) {
+      .nav-shell {
+        width: min(1440px, calc(100% - 36px));
+        min-height: 74px;
+        gap: 14px;
+      }
+      .desktop-primary-nav { display: none; }
+      .mobile-nav {
+        position: relative;
+        display: block;
+        flex: 0 0 auto;
+      }
+      .mobile-nav > summary {
+        display: inline-flex;
+        min-height: 42px;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 0 15px;
+        border: 1px solid rgba(255,255,255,.22);
+        border-radius: 999px;
+        color: #08295f;
+        background: #f5c542;
+        font-size: 12px;
+        font-weight: 850;
+        cursor: pointer;
+        list-style: none;
+      }
+      .mobile-nav > summary::-webkit-details-marker { display: none; }
+      .mobile-nav[open] > summary { background: #ffe69a; }
+      .mobile-nav-panel {
+        position: absolute;
+        z-index: 35;
+        top: calc(100% + 11px);
+        right: 0;
+        display: grid;
+        width: min(330px, calc(100vw - 32px));
+        max-height: min(76vh, 620px);
+        gap: 3px;
+        overflow-y: auto;
+        padding: 10px;
+        border: 1px solid #eadcb9;
+        border-radius: 16px;
+        background: #fffdf7;
+        box-shadow: 0 18px 42px rgba(4, 27, 69, .2);
+      }
+      .mobile-nav-panel a {
+        display: flex;
+        min-height: 40px;
+        align-items: center;
+        padding: 0 12px;
+        border-radius: 10px;
+        color: #17243b;
+        font-size: 13px;
+        font-weight: 750;
+        text-decoration: none;
+      }
+      .mobile-nav-panel a:hover { color: #08295f; background: #fff0bf; }
+      .mobile-nav-panel a.mobile-nav-logout {
+        margin-top: 5px;
+        color: #08295f;
+        background: #f5c542;
+      }
+    }
+    @media (max-width: 680px) {
+      .nav-shell {
+        width: calc(100% - 28px);
+        min-height: 68px;
+        align-items: center;
+        flex-direction: row;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 9px 0;
+      }
+      .brand { min-width: 0; gap: 7px; }
+      .brand-mark, .brand-mark img { width: 43px !important; height: 43px !important; }
+      .brand-copy strong { font-size: 15px; }
+      .mobile-nav > summary { min-height: 39px; padding: 0 12px; }
+      .page-main, .page-main.home-main { width: calc(100% - 28px); margin: 18px auto 46px; }
+      .flash-stack, .footer-inner { width: calc(100% - 28px); }
+    }
   </style>
+  {% block page_styles %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bee-theme.css') }}">
 </head>
 <body>
-  <nav>
-    <a href="{{ url_for('index') }}">Home</a>
-    <a href="{{ url_for('db_check') }}">DB check</a>
-    <a href="{{ url_for('users.admin_users') }}">Admin Users &amp; CQ-01</a>
-    {% if session.get('user_id') %}
-      <a href="{{ url_for('users.user_profile', user_id=session['user_id']) }}">My Profile ({{ session['username'] }})</a>
-      <a href="{{ url_for('sessions.user_sessions', user_id=session['user_id']) }}">My Sessions</a>
-      <a href="{{ url_for('messages.inbox') }}">Messages</a>
-      <a href="{{ url_for('messages.list_session_notes') }}">My Session Notes</a>
-      <a href="{{ url_for('users.logout') }}">Logout</a>
-    {% else %}
-      <a href="{{ url_for('users.login') }}">Login</a>
-      <a href="{{ url_for('users.register') }}">Register</a>
-    {% endif %}
-  </nav>
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="brand" href="{{ url_for('index') }}" aria-label="PolyGlot Connect home">
+        <span class="brand-mark">
+          <img src="{{ url_for('static', filename='images/itu-bee-logo.webp') }}"
+               alt="ITU bee emblem" width="54" height="54">
+        </span>
+        <span class="brand-copy"><strong>PolyGlot Connect</strong></span>
+      </a>
+
+      <nav class="primary-nav desktop-primary-nav" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}">Home</a>
+        <a href="{{ url_for('languages.search_users') }}">Discover</a>
+        {% if session.get('user_id') %}
+          <a href="{{ url_for('matching.partner_discovery', user_id=session['user_id']) }}"
+             title="FR-11 · CQ-03 · Partner discovery"
+             aria-label="Open FR-11 partner discovery and saved partners">Partner discovery</a>
+          <a href="{{ url_for('sessions.user_sessions', user_id=session['user_id']) }}">Sessions</a>
+          <a href="{{ url_for('messages.inbox') }}">Messages</a>
+          <a href="{{ url_for('users.user_profile', user_id=session['user_id']) }}">My profile</a>
+          <a href="{{ url_for('reviews.my_reports', user_id=session['user_id']) }}">My Reports</a>
+          <details class="nav-more">
+            <summary>More</summary>
+            <div class="nav-more-panel">
+              <a href="{{ url_for('languages.user_languages', user_id=session['user_id']) }}">My Languages</a>
+              <a href="{{ url_for('matching.user_availability', user_id=session['user_id']) }}">Availability</a>
+              <a href="{{ url_for('messages.list_session_notes') }}">Session notes</a>
+              <a href="{{ url_for('reviews.top_rated') }}">Top reviewed</a>
+              {% if session.get('role') == 'Admin' %}
+                <span class="nav-more-divider">Administration</span>
+                <a href="{{ url_for('users.admin_users') }}">Admin Users</a>
+                <a href="{{ url_for('reviews.admin_reports') }}">Admin Reports</a>
+                <a href="{{ url_for('languages.list_languages') }}">Language Catalogue</a>
+              {% endif %}
+            </div>
+          </details>
+          <a class="nav-cta" href="{{ url_for('users.logout') }}">Log out</a>
+        {% else %}
+          <a href="{{ url_for('users.login') }}">Log in</a>
+          <a class="nav-cta" href="{{ url_for('users.register') }}">Get started <span aria-hidden="true">→</span></a>
+        {% endif %}
+      </nav>
+
+      <details class="mobile-nav">
+        <summary aria-label="Open main menu">Menu <span aria-hidden="true">☰</span></summary>
+        <nav class="mobile-nav-panel" aria-label="Main navigation">
+          <a href="{{ url_for('index') }}">Home</a>
+          <a href="{{ url_for('languages.search_users') }}">Discover</a>
+          {% if session.get('user_id') %}
+            <a href="{{ url_for('matching.partner_discovery', user_id=session['user_id']) }}">Partner discovery</a>
+            <a href="{{ url_for('sessions.user_sessions', user_id=session['user_id']) }}">Sessions</a>
+            <a href="{{ url_for('messages.inbox') }}">Messages</a>
+            <a href="{{ url_for('users.user_profile', user_id=session['user_id']) }}">My profile</a>
+            <a href="{{ url_for('reviews.my_reports', user_id=session['user_id']) }}">My Reports</a>
+            <a href="{{ url_for('languages.user_languages', user_id=session['user_id']) }}">My Languages</a>
+            <a href="{{ url_for('matching.user_availability', user_id=session['user_id']) }}">Availability</a>
+            <a href="{{ url_for('messages.list_session_notes') }}">Session notes</a>
+            <a href="{{ url_for('reviews.top_rated') }}">Top reviewed</a>
+            {% if session.get('role') == 'Admin' %}
+              <span class="mobile-nav-divider">Administration</span>
+              <a href="{{ url_for('users.admin_users') }}">Admin Users</a>
+              <a href="{{ url_for('reviews.admin_reports') }}">Admin Reports</a>
+              <a href="{{ url_for('languages.list_languages') }}">Language Catalogue</a>
+            {% endif %}
+            <a class="mobile-nav-logout" href="{{ url_for('users.logout') }}">Log out</a>
+          {% else %}
+            <a href="{{ url_for('users.login') }}">Log in</a>
+            <a class="mobile-nav-logout" href="{{ url_for('users.register') }}">Get started →</a>
+          {% endif %}
+        </nav>
+      </details>
+    </div>
+  </header>
+
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
-      <ul>
+      <div class="flash-stack" role="status" aria-live="polite">
         {% for category, msg in messages %}
-          <li class="{{ 'flash-error' if category == 'error' else 'flash-ok' }}">{{ msg }}</li>
+          <div class="flash-message {{ 'flash-error' if category == 'error' else 'flash-ok' }}">{{ msg }}</div>
         {% endfor %}
-      </ul>
+      </div>
     {% endif %}
   {% endwith %}
-  {% block content %}{% endblock %}
+
+  <main class="page-main {% block main_class %}{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand-group">
+        <img class="footer-bee" src="{{ url_for('static', filename='images/bee-mascot.webp') }}"
+             alt="Avi, the friendly PolyGlot bee mascot" width="54" height="54" loading="lazy">
+        <span class="footer-brand">PolyGlot Connect <span aria-hidden="true">·</span> © 2026</span>
+      </div>
+      <span class="footer-note">Different languages. One hive.</span>
+    </div>
+  </footer>
+
+  <script>
+  (() => {
+    if (!('scrollRestoration' in history)) return;
+    history.scrollRestoration = 'manual';
+    const key = 'pgc-scroll:' + location.pathname + location.search;
+    const savePosition = () => {
+      try { sessionStorage.setItem(key, String(window.scrollY)); } catch (_) {}
+    };
+    let saveQueued = false;
+    window.addEventListener('scroll', () => {
+      if (saveQueued) return;
+      saveQueued = true;
+      requestAnimationFrame(() => { savePosition(); saveQueued = false; });
+    }, { passive: true });
+    window.addEventListener('pagehide', savePosition);
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) return;
+      try {
+        const saved = sessionStorage.getItem(key);
+        if (saved !== null) requestAnimationFrame(() => window.scrollTo(0, Number(saved) || 0));
+      } catch (_) {}
+    });
+  })();
+  </script>
 </body>
 </html>

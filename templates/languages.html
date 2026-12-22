@@ -1,39 +1,378 @@
 {% extends "base.html" %}
-{% block title %}Languages{% endblock %}
+{% block title %}Language Catalogue - PolyGlot Connect{% endblock %}
 {% block content %}
-<h1>Languages</h1>
-<p class="muted">Admin view (FR-02): add, edit, deactivate or delete supported languages.</p>
+<style>
+  .language-admin {
+    --la-ink: #17243b;
+    --la-muted: #786d5f;
+    --la-line: #eadcb9;
+    --la-teal: #08295f;
+    --la-teal-dark: #041b45;
+    --la-soft: #fff8e9;
+    max-width: 1120px;
+    margin: 1.35rem auto 3rem;
+    color: var(--la-ink);
+  }
+  .language-admin * { box-sizing: border-box; }
+  .language-admin .la-hero {
+    position: relative;
+    overflow: hidden;
+    padding: clamp(1.35rem, 3vw, 2.2rem);
+    border: 1px solid #eadcb9;
+    border-radius: 22px;
+    background: linear-gradient(120deg, #eef9f4 0%, #fff8e9 60%, #fff8ed 100%);
+  }
+  .language-admin .la-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    margin: 0 0 .7rem;
+    color: var(--la-teal-dark);
+    font-size: .76rem;
+    font-weight: 800;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+  .language-admin .la-hero h1 {
+    max-width: 680px;
+    margin: 0;
+    color: var(--la-ink);
+    font-size: clamp(1.8rem, 4vw, 2.65rem);
+    line-height: 1.1;
+    letter-spacing: -.035em;
+  }
+  .language-admin .la-hero p {
+    max-width: 690px;
+    margin: .75rem 0 0;
+    color: #786d5f;
+    line-height: 1.65;
+  }
+  .language-admin .la-hero-mark {
+    position: absolute;
+    right: 2rem;
+    top: 50%;
+    width: 108px;
+    height: 108px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(7,143,134,.13);
+    border-radius: 30px;
+    background: rgba(255,255,255,.66);
+    color: var(--la-teal);
+    font-size: 3.4rem;
+    transform: translateY(-50%) rotate(7deg);
+  }
+  .language-admin .la-summary {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    margin: 1rem 0 1.5rem;
+    padding: .9rem 1.1rem;
+    border: 1px solid var(--la-line);
+    border-radius: 14px;
+    background: #fff;
+  }
+  .language-admin .la-summary-icon {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--la-soft);
+    color: var(--la-teal-dark);
+    font-size: 1.2rem;
+  }
+  .language-admin .la-summary strong { display: block; font-size: 1.05rem; }
+  .language-admin .la-summary span { color: var(--la-muted); font-size: .84rem; }
+  .language-admin .la-section-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 1.65rem 0 .85rem;
+  }
+  .language-admin .la-section-heading h2 {
+    margin: 0;
+    color: var(--la-ink);
+    font-size: 1.3rem;
+    letter-spacing: -.02em;
+  }
+  .language-admin .la-section-heading p { margin: .25rem 0 0; color: var(--la-muted); font-size: .88rem; }
+  .language-admin .la-add-card {
+    padding: 1.15rem;
+    border: 1px solid #eadcb9;
+    border-radius: 17px;
+    background: #fff8e9;
+  }
+  .language-admin .la-add-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(150px, .7fr) auto;
+    align-items: end;
+    gap: .85rem;
+  }
+  .language-admin label {
+    display: block;
+    margin-bottom: .38rem;
+    color: #655b4f;
+    font-size: .83rem;
+    font-weight: 700;
+  }
+  .language-admin input[type="text"] {
+    width: 100%;
+    min-height: 43px;
+    padding: .65rem .75rem;
+    border: 1px solid #eadcb9;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--la-ink);
+    font: inherit;
+  }
+  .language-admin input[type="text"]:focus {
+    outline: 3px solid rgba(7,143,134,.14);
+    border-color: var(--la-teal);
+  }
+  .language-admin button {
+    min-height: 40px;
+    padding: .58rem .9rem;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font: inherit;
+    font-size: .86rem;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background .16s ease, transform .16s ease;
+  }
+  .language-admin button:hover { transform: translateY(-1px); }
+  .language-admin .la-primary {
+    background: var(--la-teal);
+    color: #fff;
+  }
+  .language-admin .la-primary:hover { background: var(--la-teal-dark); }
+  .language-admin .la-secondary {
+    border-color: #eadcb9;
+    background: #fff;
+    color: #33404f;
+  }
+  .language-admin .la-danger {
+    border-color: #f0d6d2;
+    background: #fff8f7;
+    color: #b5473d;
+  }
+  .language-admin .la-catalogue {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .9rem;
+  }
+  .language-admin .la-language-card {
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--la-line);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(31,57,70,.035);
+  }
+  .language-admin .la-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .7rem;
+    margin-bottom: .9rem;
+  }
+  .language-admin .la-language-id {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    color: var(--la-muted);
+    font-size: .76rem;
+    font-weight: 700;
+  }
+  .language-admin .la-language-id::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #84cdb1;
+  }
+  .language-admin .la-status {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .27rem .55rem;
+    border-radius: 999px;
+    background: #eaf7f0;
+    color: #16724f;
+    font-size: .72rem;
+    font-weight: 800;
+  }
+  .language-admin .la-status.is-inactive { background: #f1f3f5; color: #687789; }
+  .language-admin .la-edit-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 100px;
+    gap: .7rem;
+  }
+  .language-admin .la-active-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    margin: .85rem 0 0;
+    color: #655b4f;
+    font-size: .82rem;
+    font-weight: 650;
+  }
+  .language-admin input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--la-teal); }
+  .language-admin .la-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .5rem;
+    margin: .95rem 0;
+  }
+  .language-admin .la-metric {
+    padding: .65rem .55rem;
+    border-radius: 10px;
+    background: #f6f9f8;
+  }
+  .language-admin .la-metric strong { display: block; color: var(--la-ink); font-size: 1.05rem; }
+  .language-admin .la-metric span { display: block; margin-top: .1rem; color: var(--la-muted); font-size: .7rem; }
+  .language-admin .la-card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+    padding-top: .75rem;
+    border-top: 1px solid #edf1ef;
+  }
+  .language-admin .la-card-actions form { margin: 0; }
+  .language-admin .la-footnote {
+    margin: 1rem 0 0;
+    padding: .9rem 1rem;
+    border: 1px solid #f0e5cf;
+    border-radius: 12px;
+    background: #fffbf2;
+    color: #786746;
+    font-size: .82rem;
+    line-height: 1.55;
+  }
+  .language-admin .la-empty {
+    grid-column: 1 / -1;
+    padding: 2rem;
+    border: 1px dashed #eadcb9;
+    border-radius: 15px;
+    color: var(--la-muted);
+    text-align: center;
+  }
+  @media (max-width: 760px) {
+    .language-admin .la-hero-mark { right: 1rem; width: 68px; height: 68px; border-radius: 20px; font-size: 2.2rem; opacity: .82; }
+    .language-admin .la-hero { padding-right: 5.6rem; }
+    .language-admin .la-add-grid { grid-template-columns: 1fr 1fr; }
+    .language-admin .la-add-grid button { grid-column: 1 / -1; }
+    .language-admin .la-catalogue { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 430px) {
+    .language-admin .la-edit-grid { grid-template-columns: minmax(0, 1fr) 84px; }
+    .language-admin .la-metric { padding: .55rem .4rem; }
+    .language-admin .la-metric span { font-size: .66rem; }
+  }
+</style>
 
-{% for category, message in get_flashed_messages(with_categories=true) %}
-  <p class="muted"><strong>{{ message }}</strong></p>
-{% endfor %}
+<div class="language-admin">
+  <header class="la-hero">
+    <div class="la-hero-mark" aria-hidden="true">文</div>
+    <p class="la-kicker">PolyGlot Connect · FR-02</p>
+    <h1>Build a world of languages.</h1>
+    <p>Manage the languages available across the community. Keep names and language codes accurate so members can describe what they speak and what they want to learn.</p>
+  </header>
 
-<h2>Add language</h2>
-<form method="post" action="{{ url_for('languages.add_language') }}">
-  <input name="language_name" placeholder="Language name" required maxlength="50">
-  <input name="code" placeholder="ISO code (e.g. vi)" required maxlength="10">
-  <button type="submit">Add</button>
-</form>
+  <div class="la-summary">
+    <div class="la-summary-icon" aria-hidden="true">◎</div>
+    <div>
+      <strong>{{ languages|length }} supported languages</strong>
+      <span>Language catalogue · Add, edit, activate or remove entries</span>
+    </div>
+  </div>
 
-<h2>All languages</h2>
-<table>
-  <tr><th>ID</th><th>Name</th><th>Code</th><th>Active</th><th>Users</th><th>Native</th><th>Learners</th><th>Save</th><th>Delete</th></tr>
-  {% for l in languages %}
-  <tr>
-    <form method="post" action="{{ url_for('languages.update_language', language_id=l.language_id) }}">
-      <td>{{ l.language_id }}</td>
-      <td><input name="language_name" value="{{ l.language_name }}" required maxlength="50"></td>
-      <td><input name="code" value="{{ l.code }}" required maxlength="10" size="6"></td>
-      <td><input type="checkbox" name="is_active" {% if l.is_active %}checked{% endif %}></td>
-      <td>{{ l.total_users }}</td><td>{{ l.native_speakers }}</td><td>{{ l.learners }}</td>
-      <td><button type="submit">Save</button></td>
-    </form>
-    <td>
-      <form method="post" action="{{ url_for('languages.delete_language', language_id=l.language_id) }}">
-        <button type="submit">Delete</button>
-      </form>
-    </td>
-  </tr>
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="la-footnote" role="status">{{ message }}</div>
   {% endfor %}
-</table>
+
+  <section aria-labelledby="la-add-heading">
+    <div class="la-section-heading">
+      <div>
+        <h2 id="la-add-heading">Add a language</h2>
+        <p>Introduce another language to the platform catalogue.</p>
+      </div>
+    </div>
+    <div class="la-add-card">
+      <form method="post" action="{{ url_for('languages.add_language') }}" class="la-add-grid">
+        <div>
+          <label for="new-language-name">Language name</label>
+          <input id="new-language-name" type="text" name="language_name" placeholder="e.g. Vietnamese" required maxlength="50">
+        </div>
+        <div>
+          <label for="new-language-code">ISO code</label>
+          <input id="new-language-code" type="text" name="code" placeholder="e.g. vi" required maxlength="10">
+        </div>
+        <button class="la-primary" type="submit">＋ Add language</button>
+      </form>
+    </div>
+  </section>
+
+  <section aria-labelledby="la-catalogue-heading">
+    <div class="la-section-heading">
+      <div>
+        <h2 id="la-catalogue-heading">All languages</h2>
+        <p>Review participation and manage each catalogue entry.</p>
+      </div>
+    </div>
+
+    <div class="la-catalogue">
+      {% for l in languages %}
+        <article class="la-language-card">
+          <div class="la-card-top">
+            <span class="la-language-id">Language #{{ l.language_id }}</span>
+            <span class="la-status {{ 'is-inactive' if not l.is_active else '' }}">
+              {{ 'Active' if l.is_active else 'Inactive' }}
+            </span>
+          </div>
+
+          <form id="language-update-{{ l.language_id }}" method="post" action="{{ url_for('languages.update_language', language_id=l.language_id) }}">
+            <div class="la-edit-grid">
+              <div>
+                <label for="language-name-{{ l.language_id }}">Language name</label>
+                <input id="language-name-{{ l.language_id }}" type="text" name="language_name" value="{{ l.language_name }}" required maxlength="50">
+              </div>
+              <div>
+                <label for="language-code-{{ l.language_id }}">Code</label>
+                <input id="language-code-{{ l.language_id }}" type="text" name="code" value="{{ l.code }}" required maxlength="10">
+              </div>
+            </div>
+            <label class="la-active-toggle" for="language-active-{{ l.language_id }}">
+              <input id="language-active-{{ l.language_id }}" type="checkbox" name="is_active" {% if l.is_active %}checked{% endif %}>
+              Available for members
+            </label>
+          </form>
+
+          <div class="la-metrics" aria-label="Language usage statistics">
+            <div class="la-metric"><strong>{{ l.total_users }}</strong><span>Total users</span></div>
+            <div class="la-metric"><strong>{{ l.native_speakers }}</strong><span>Native</span></div>
+            <div class="la-metric"><strong>{{ l.learners }}</strong><span>Learners</span></div>
+          </div>
+
+          <div class="la-card-actions">
+            <button class="la-primary" type="submit" form="language-update-{{ l.language_id }}">Save changes</button>
+            <form method="post" action="{{ url_for('languages.delete_language', language_id=l.language_id) }}">
+              <button class="la-danger" type="submit">Delete</button>
+            </form>
+          </div>
+        </article>
+      {% else %}
+        <div class="la-empty">
+          <strong>No languages in the catalogue yet.</strong>
+          <p>Add the first language using the form above.</p>
+        </div>
+      {% endfor %}
+    </div>
+
+    <p class="la-footnote">Note: deleting a language that is already used by members will deactivate it instead. Its existing user-language records are preserved.</p>
+  </section>
+</div>
 {% endblock %}

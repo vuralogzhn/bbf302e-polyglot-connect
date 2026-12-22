@@ -1,120 +1,323 @@
 {% extends "base.html" %}
-{% block title %}Sessions: {{ user.full_name }} - PolyGlot Connect{% endblock %}
+{% block title %}My Sessions - PolyGlot Connect
+<script>
+(() => {
+  document.querySelectorAll('form[data-session-datetime-form]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+      let valid = true;
+      form.querySelectorAll('[data-datetime-pair]').forEach((pair) => {
+        const dateInput = pair.querySelector('[data-date-part]');
+        const timeInput = pair.querySelector('[data-time-part]');
+        const hiddenInput = pair.querySelector('[data-datetime-value]');
+        const timeIsValid = /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(timeInput.value);
+
+        timeInput.setCustomValidity(timeIsValid ? '' : 'Enter a valid 24-hour time, for example 19:30.');
+        if (!dateInput.value || !timeIsValid) {
+          valid = false;
+          return;
+        }
+        hiddenInput.value = `${dateInput.value}T${timeInput.value}`;
+      });
+
+      if (!valid) {
+        event.preventDefault();
+        form.reportValidity();
+      }
+    });
+  });
+})();
+</script>
+
+{% endblock %}
 {% block content %}
-<h1>Language Exchange Sessions for {{ user.full_name }} (FR-05)</h1>
-<p class="muted">
-  Your Time Zone: <strong>{{ user.timezone }}</strong> |
-  <a href="{{ url_for('users.user_profile', user_id=user.user_id) }}">Back to Profile</a>
-</p>
+<style>
+  .sessions-page {
+    --sess-ink: #17243b;
+    --sess-muted: #786d5f;
+    --sess-teal: #08295f;
+    --sess-teal-dark: #041b45;
+    --sess-line: #eadcb9;
+    --sess-soft: #f3f9f7;
+    max-width: 1120px;
+    margin: 0 auto;
+    color: var(--sess-ink);
+  }
+  .sessions-page * { box-sizing: border-box; }
+  .sessions-page .sess-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: clamp(24px, 4vw, 42px);
+    margin: 14px 0 24px;
+    border: 1px solid #eadcb9;
+    border-radius: 24px;
+    background: linear-gradient(112deg, #edf9f4 0%, #f5faf8 62%, #fff0bf 100%);
+  }
+  .sessions-page .sess-hero-copy { max-width: 690px; position: relative; z-index: 1; }
+  .sessions-page .sess-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    color: var(--sess-teal-dark);
+    font-size: .76rem;
+    font-weight: 800;
+    letter-spacing: .11em;
+    text-transform: uppercase;
+  }
+  .sessions-page .sess-eyebrow::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%; background: #f0a45f;
+  }
+  .sessions-page .sess-hero h1 {
+    margin: 0 0 10px;
+    color: var(--sess-ink);
+    font-size: clamp(1.9rem, 4vw, 3rem);
+    line-height: 1.08;
+    letter-spacing: -.045em;
+  }
+  .sessions-page .sess-hero p { margin: 0; color: #687b8d; line-height: 1.65; max-width: 640px; }
+  .sessions-page .sess-hero-art { width: min(180px, 22%); min-width: 110px; height: auto; object-fit: contain; flex: 0 0 auto; }
+  .sessions-page .sess-hero-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .sessions-page .sess-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 7px 11px; border: 1px solid #eadcb9; border-radius: 999px;
+    background: rgba(255,255,255,.78); color: #655b4f; font-size: .8rem; font-weight: 650;
+  }
+  .sessions-page .sess-text-link { color: var(--sess-teal-dark); font-weight: 750; text-decoration: none; }
+  .sessions-page .sess-text-link:hover { text-decoration: underline; }
+  .sessions-page .sess-layout { display: block; }
+  .sessions-page .sess-panel {
+    min-width: 0; border: 1px solid var(--sess-line); border-radius: 20px; background: #fff;
+    box-shadow: 0 8px 26px rgba(34, 57, 73, .045);
+  }
+  .sessions-page .sess-panel-head { padding: 22px 22px 0; }
+  .sessions-page .sess-panel-head h2 { margin: 0; color: var(--sess-ink); font-size: 1.17rem; letter-spacing: -.02em; }
+  .sessions-page .sess-panel-head p { margin: 7px 0 0; color: var(--sess-muted); font-size: .88rem; line-height: 1.5; }
+  .sessions-page .sess-form { padding: 20px 22px 22px; }
+  .sessions-page .sess-field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 15px; min-width: 0; }
+  .sessions-page .sess-field label { color: #655b4f; font-size: .82rem; font-weight: 750; }
+  .sessions-page .sess-field input,
+  .sessions-page .sess-field select {
+    width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #eadcb9;
+    border-radius: 11px; background: #fbfdfc; color: var(--sess-ink); font: inherit; font-size: .9rem;
+  }
+  .sessions-page .sess-field input:focus,
+  .sessions-page .sess-field select:focus { outline: 3px solid rgba(7,143,135,.13); border-color: var(--sess-teal); }
+  .sessions-page .sess-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .sessions-page .sess-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 40px; padding: 9px 14px; border: 0; border-radius: 10px;
+    background: var(--sess-teal); color: #fff; font: inherit; font-size: .84rem; font-weight: 800;
+    cursor: pointer; text-decoration: none; transition: transform .15s ease, background .15s ease;
+  }
+  .sessions-page .sess-btn:hover { background: var(--sess-teal-dark); transform: translateY(-1px); }
+  .sessions-page .sess-btn-soft { background: var(--sess-teal); color: #fff; }
+  .sessions-page .sess-btn-soft:hover { background: var(--sess-teal-dark); }
+  .sessions-page .sess-btn-warn { background: #fff1ed; color: #b64d3b; }
+  .sessions-page .sess-btn-warn:hover { background: #ffe2db; }
+  .sessions-page .sess-btn-muted { background: #f0f3f5; color: #536579; }
+  .sessions-page .sess-btn-muted:hover { background: #e5eaed; }
+  .sessions-page .sess-full-btn { width: 100%; }
+  .sessions-page .sess-form-note { margin: 12px 0 0; color: var(--sess-muted); font-size: .78rem; line-height: 1.5; }
+  .sessions-page .sess-list-head { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .sessions-page .sess-list-head h2 { margin: 0; color: var(--sess-ink); font-size: 1.4rem; letter-spacing: -.03em; }
+  .sessions-page .sess-count { color: var(--sess-muted); font-size: .8rem; font-weight: 700; }
+  .sessions-page .sess-session-list { display: grid; gap: 13px; }
+  .sessions-page .sess-session-card { border: 1px solid var(--sess-line); border-radius: 17px; background: #fff; overflow: hidden; }
+  .sessions-page .sess-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 17px; border-bottom: 1px solid #edf1f0; background: #fcfefd; }
+  .sessions-page .sess-card-ref { color: #7c8c9a; font-size: .76rem; font-weight: 750; letter-spacing: .04em; }
+  .sessions-page .sess-card-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .sessions-page .sess-status { display: inline-flex; align-items: center; padding: 6px 10px; border-radius: 999px; background: #eff3f5; color: #526477; font-size: .73rem; font-weight: 800; }
+  .sessions-page .sess-status-pending { background: #fff5df; color: #9a6a12; }
+  .sessions-page .sess-status-accepted { background: #e5f6ef; color: #16805d; }
+  .sessions-page .sess-status-completed { background: #eaf1ff; color: #4a68a5; }
+  .sessions-page .sess-status-declined,
+  .sessions-page .sess-status-cancelled,
+  .sessions-page .sess-status-expired { background: #fff0ed; color: #b75c4b; }
+  .sessions-page .sess-direction { color: #786d5f; font-size: .73rem; font-weight: 750; }
+  .sessions-page .sess-card-body { padding: 17px; }
+  .sessions-page .sess-partner-name { margin: 0; color: var(--sess-ink); font-size: 1.06rem; font-weight: 850; }
+  .sessions-page .sess-partner-handle { margin: 3px 0 0; color: var(--sess-muted); font-size: .82rem; }
+  .sessions-page .sess-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+  .sessions-page .sess-info-box { min-width: 0; padding: 12px; border-radius: 12px; background: #f5f9f8; }
+  .sessions-page .sess-info-box span { display: block; margin-bottom: 5px; color: #7b8b98; font-size: .68rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .sessions-page .sess-info-box strong { display: block; color: #354b60; font-size: .82rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .sessions-page .sess-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; padding-top: 14px; border-top: 1px solid #edf1f0; }
+  .sessions-page .sess-actions form { display: inline-flex; margin: 0; }
+  .sessions-page .sess-reschedule { flex-basis: 100%; margin-top: 2px; }
+  .sessions-page .sess-reschedule summary { width: fit-content; color: var(--sess-teal-dark); font-size: .82rem; font-weight: 800; cursor: pointer; }
+  .sessions-page .sess-reschedule-form { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; gap: 10px; align-items: end; margin-top: 12px; padding: 13px; border-radius: 12px; background: #f4f9f7; }
+  .sessions-page .sess-datetime-pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; min-width: 0; }
+  .sessions-page .sess-reschedule-form label { display: flex; min-width: 0; flex-direction: column; gap: 5px; color: #655b4f; font-size: .74rem; font-weight: 750; }
+  .sessions-page .sess-reschedule-form input { width: 100%; min-width: 0; min-height: 39px; padding: 8px; border: 1px solid #eadcb9; border-radius: 9px; background: #fff; font: inherit; font-size: .8rem; }
+  .sessions-page .sess-empty { padding: 34px 22px; border: 1px dashed #d3e2dd; border-radius: 16px; background: #f8fbfa; text-align: center; }
+  .sessions-page .sess-empty-mark { display: grid; place-items: center; width: 48px; height: 48px; margin: 0 auto 12px; border-radius: 15px; background: #e6f4ef; color: var(--sess-teal-dark); font-size: 1.3rem; }
+  .sessions-page .sess-empty h3 { margin: 0 0 6px; color: var(--sess-ink); font-size: 1rem; }
+  .sessions-page .sess-empty p { margin: 0; color: var(--sess-muted); font-size: .85rem; }
+  @media (max-width: 900px) {
+    .sessions-page .sess-layout { grid-template-columns: 1fr; }
+    .sessions-page .sess-request-panel { order: 1; }
+    .sessions-page .sess-history-panel { order: 2; }
+  }
+  @media (max-width: 560px) {
+    .sessions-page .sess-hero { padding: 23px 20px; }
+    .sessions-page .sess-hero-art { width: 92px; min-width: 92px; }
+    .sessions-page .sess-two-col,
+    .sessions-page .sess-info-grid { grid-template-columns: 1fr; }
+    .sessions-page .sess-panel-head { padding: 18px 17px 0; }
+    .sessions-page .sess-form { padding: 17px; }
+    .sessions-page .sess-card-top { align-items: flex-start; flex-direction: column; }
+    .sessions-page .sess-reschedule-form { grid-template-columns: 1fr; }
+    .sessions-page .sess-datetime-pair { grid-template-columns: 1fr 1fr; }
+    .sessions-page .sess-list-head { align-items: flex-start; flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sessions-page .sess-btn { transition: none; }
+  }
+</style>
 
-<h2>Request a New Session</h2>
-<form method="post" action="{{ url_for('sessions.create_session', user_id=user.user_id) }}">
-  <p>
-    <label>Partner:
-      <select name="receiver_id" required>
-        {% for p in partners %}
-          <option value="{{ p.user_id }}">{{ p.full_name }} (@{{ p.username }} - {{ p.timezone }})</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label style="margin-left: 1rem;">Format:
-      <select name="meeting_format">
-        {% for f in formats %}
-          <option value="{{ f }}">{{ f }}</option>
-        {% endfor %}
-      </select>
-    </label>
-  </p>
-  <p>
-    <label>Start Time:
-      <input type="datetime-local" name="scheduled_start" required>
-    </label>
-    <label style="margin-left: 1rem;">End Time:
-      <input type="datetime-local" name="scheduled_end" required>
-    </label>
-    <label style="margin-left: 1rem;">Session Time Zone:
-      <select name="timezone">
-        {% for tz in timezones %}
-          <option value="{{ tz }}" {% if tz == user.timezone %}selected{% endif %}>{{ tz }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <button type="submit" style="margin-left: 1rem;">Send Request</button>
-  </p>
-</form>
+<div class="sessions-page">
+  <section class="sess-hero">
+    <div class="sess-hero-copy">
+      <div class="sess-eyebrow">FR-05 · Language exchange</div>
+      <h1>Make time for a great conversation.</h1>
+      <p>Plan a language practice session, keep track of invitations, and manage the conversations you have scheduled with your partners.</p>
+      <div class="sess-hero-meta">
+        <span class="sess-pill">Your time zone: <strong>{{ user.timezone }}</strong></span>
+        <a class="sess-text-link" href="{{ url_for('languages.search_users') }}">Find partners and arrange a session →</a>
+      </div>
+    </div>
+    <img class="sess-hero-art" src="{{ url_for('static', filename='images/bee-mascot.webp') }}" alt="Avi, the PolyGlot Connect bee mascot">
+  </section>
 
-<form method="post" action="{{ url_for('sessions.run_expire_job') }}" style="margin-top: 1rem;">
-  <input type="hidden" name="user_id" value="{{ user.user_id }}">
-  <button type="submit">Expire Outdated Pending Requests</button>
-</form>
+  <div class="sess-layout">
+    <section class="sess-history-panel" aria-labelledby="sess-history-title">
+      <div class="sess-list-head">
+        <div>
+          <div class="sess-eyebrow">Your activity</div>
+          <h2 id="sess-history-title">My sessions</h2>
+        </div>
+        <span class="sess-count">{{ sessions|length }} session{% if sessions|length != 1 %}s{% endif %}</span>
+      </div>
 
-<h2>My Sessions</h2>
-{% if sessions %}
-<table>
-  <thead>
-    <tr>
-      <th>ID</th>
-      <th>Direction</th>
-      <th>Partner</th>
-      <th>Format</th>
-      <th>Session Time (Agreed TZ)</th>
-      <th>Your Local Time ({{ user.timezone }})</th>
-      <th>Status</th>
-      <th>Actions</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for s in sessions %}
-    <tr>
-      <td>{{ s.session_id }}</td>
-      <td>{{ 'Sent' if s.sender_id == user.user_id else 'Received' }}</td>
-      <td>
-        {% if s.sender_id == user.user_id %}
-          {{ s.receiver_name }} (@{{ s.receiver_username }})
-        {% else %}
-          {{ s.sender_name }} (@{{ s.sender_username }})
-        {% endif %}
-      </td>
-      <td>{{ s.meeting_format }}</td>
-      <td>{{ s.local_start }} - {{ s.local_end }} ({{ s.timezone }})</td>
-      <td>{{ s.my_start }} - {{ s.my_end }}</td>
-      <td><strong>{{ s.status }}</strong></td>
-      <td>
-        {% if s.status == 'Pending' and s.receiver_id == user.user_id %}
-          <form method="post" action="{{ url_for('sessions.accept_session', user_id=user.user_id, session_id=s.session_id) }}" style="display:inline;">
-            <button type="submit">Accept</button>
-          </form>
-          <form method="post" action="{{ url_for('sessions.decline_session', user_id=user.user_id, session_id=s.session_id) }}" style="display:inline;">
-            <button type="submit">Decline</button>
-          </form>
-        {% endif %}
+      {% if sessions %}
+        <div class="sess-session-list">
+          {% for s in sessions %}
+            <article class="sess-session-card">
+              <div class="sess-card-top">
+                <span class="sess-card-ref">SESSION #{{ s.session_id }} · {{ 'SENT' if s.sender_id == user.user_id else 'RECEIVED' }}</span>
+                <div class="sess-card-badges">
+                  <span class="sess-direction">{{ s.meeting_format }}</span>
+                  <span class="sess-status {% if s.status == 'Pending' %}sess-status-pending{% elif s.status == 'Accepted' %}sess-status-accepted{% elif s.status == 'Completed' %}sess-status-completed{% elif s.status in ('Declined', 'Cancelled', 'Expired') %}sess-status-{{ s.status|lower }}{% endif %}">{{ s.status }}</span>
+                </div>
+              </div>
+              <div class="sess-card-body">
+                {% if s.sender_id == user.user_id %}
+                  <h3 class="sess-partner-name">{{ s.receiver_name }}</h3>
+                  <p class="sess-partner-handle">@{{ s.receiver_username }} · You sent this request</p>
+                {% else %}
+                  <h3 class="sess-partner-name">{{ s.sender_name }}</h3>
+                  <p class="sess-partner-handle">@{{ s.sender_username }} · You received this request</p>
+                {% endif %}
 
-        {% if s.status == 'Accepted' %}
-          <form method="post" action="{{ url_for('sessions.complete_session', user_id=user.user_id, session_id=s.session_id) }}" style="display:inline;">
-            <button type="submit">Mark Completed</button>
-          </form>
-        {% endif %}
+                <div class="sess-info-grid">
+                  <div class="sess-info-box">
+                    <span>Agreed session time · {{ s.timezone }}</span>
+                    <strong>{{ s.local_start }} – {{ s.local_end }}</strong>
+                  </div>
+                  <div class="sess-info-box">
+                    <span>Your local time · {{ user.timezone }}</span>
+                    <strong>{{ s.my_start }} – {{ s.my_end }}</strong>
+                  </div>
+                </div>
 
-        {% if s.status in ('Pending', 'Accepted') %}
-          <form method="post" action="{{ url_for('sessions.cancel_session', user_id=user.user_id, session_id=s.session_id) }}" style="display:inline;">
-            <button type="submit">Cancel</button>
-          </form>
-          <details style="margin-top: .4rem;">
-            <summary class="muted">Reschedule</summary>
-            <form method="post" action="{{ url_for('sessions.reschedule_session', user_id=user.user_id, session_id=s.session_id) }}">
-              <input type="datetime-local" name="scheduled_start" required>
-              <input type="datetime-local" name="scheduled_end" required>
-              <input type="hidden" name="timezone" value="{{ s.timezone }}">
-              <button type="submit">Save</button>
-            </form>
-          </details>
-        {% endif %}
-      </td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<p class="muted">No sessions yet.</p>
-{% endif %}
+                <div class="sess-actions">
+                  {% if s.status == 'Pending' and s.receiver_id == user.user_id %}
+                    <form method="post" action="{{ url_for('sessions.accept_session', user_id=user.user_id, session_id=s.session_id) }}">
+                      <button class="sess-btn" type="submit">Accept</button>
+                    </form>
+                    <form method="post" action="{{ url_for('sessions.decline_session', user_id=user.user_id, session_id=s.session_id) }}">
+                      <button class="sess-btn sess-btn-warn" type="submit">Decline</button>
+                    </form>
+                  {% endif %}
+
+                  {% if s.status == 'Accepted' %}
+                    <a class="sess-btn" href="{{ url_for('messages.conversation', partner_id=(s.receiver_id if s.sender_id == user.user_id else s.sender_id)) }}">Begin chat</a>
+                    <form method="post" action="{{ url_for('sessions.complete_session', user_id=user.user_id, session_id=s.session_id) }}">
+                      <button class="sess-btn" type="submit">Mark completed</button>
+                    </form>
+                  {% endif %}
+
+                  {% if s.status in ('Accepted', 'Completed') %}
+                    <a class="sess-btn sess-btn-soft" href="{{ url_for('messages.session_notes', session_id=s.session_id) }}" aria-label="Write or view your private notes for session {{ s.session_id }}">Session notes</a>
+                  {% endif %}
+
+                  {% if s.status == 'Completed' %}
+                    {% if s.sender_id == user.user_id %}
+                      <a class="sess-btn sess-btn-soft" href="{{ url_for('reviews.user_reviews', user_id=s.receiver_id) }}" aria-label="View reviews for {{ s.receiver_name }}">View {{ s.receiver_name }}’s reviews</a>
+                    {% else %}
+                      <a class="sess-btn sess-btn-soft" href="{{ url_for('reviews.user_reviews', user_id=s.sender_id) }}" aria-label="View reviews for {{ s.sender_name }}">View {{ s.sender_name }}’s reviews</a>
+                    {% endif %}
+                    {% if session.get('user_id') == user.user_id %}
+                      <a class="sess-btn" href="{{ url_for('reviews.submit_review', session_id=s.session_id) }}" aria-label="Add or edit your review for this session">Add a review</a>
+                    {% endif %}
+                    {% if s.sender_id == user.user_id and s.receiver_name != 'Deleted User' %}
+                      <a class="sess-btn sess-btn-warn" href="{{ url_for('reviews.submit_report', reported_id=s.receiver_id) }}" aria-label="Report {{ s.receiver_name }}">Report user</a>
+                    {% elif s.receiver_id == user.user_id and s.sender_name != 'Deleted User' %}
+                      <a class="sess-btn sess-btn-warn" href="{{ url_for('reviews.submit_report', reported_id=s.sender_id) }}" aria-label="Report {{ s.sender_name }}">Report user</a>
+                    {% endif %}
+                  {% endif %}
+
+                  {% if s.status in ('Pending', 'Accepted') %}
+                    <form method="post" action="{{ url_for('sessions.cancel_session', user_id=user.user_id, session_id=s.session_id) }}">
+                      <button class="sess-btn sess-btn-muted" type="submit">Cancel</button>
+                    </form>
+                    <details class="sess-reschedule">
+                      <summary>Reschedule this session</summary>
+                      <form class="sess-reschedule-form" data-session-datetime-form method="post" action="{{ url_for('sessions.reschedule_session', user_id=user.user_id, session_id=s.session_id) }}">
+                        <div class="sess-datetime-pair" data-datetime-pair>
+                          <label>New start date
+                            <input type="date" data-date-part required>
+                          </label>
+                          <label>New start time (24-hour)
+                            <input type="text" data-time-part autocomplete="off" spellcheck="false"
+                                   pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5"
+                                   placeholder="19:30" title="Enter time in 24-hour format, for example 19:30" required>
+                          </label>
+                          <input type="hidden" name="scheduled_start" data-datetime-value>
+                        </div>
+                        <div class="sess-datetime-pair" data-datetime-pair>
+                          <label>New end date
+                            <input type="date" data-date-part required>
+                          </label>
+                          <label>New end time (24-hour)
+                            <input type="text" data-time-part autocomplete="off" spellcheck="false"
+                                   pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5"
+                                   placeholder="20:30" title="Enter time in 24-hour format, for example 20:30" required>
+                          </label>
+                          <input type="hidden" name="scheduled_end" data-datetime-value>
+                        </div>
+                        <input type="hidden" name="timezone" value="{{ s.timezone }}">
+                        <button class="sess-btn sess-btn-soft" type="submit">Save new time</button>
+                      </form>
+                    </details>
+                  {% endif %}
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="sess-empty">
+          <div class="sess-empty-mark" aria-hidden="true">✦</div>
+          <h3>No sessions yet</h3>
+          <p>When you arrange a language exchange, your requests and scheduled sessions will appear here.</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
 {% endblock %}

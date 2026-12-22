@@ -1,115 +1,398 @@
 {% extends "base.html" %}
-{% block title %}Admin: Users & Report Stats - PolyGlot Connect{% endblock %}
+{% block title %}Admin Workspace - PolyGlot Connect{% endblock %}
 {% block content %}
-<h1>Admin Panel: Users &amp; Moderation Statistics (FR-10, CQ-01)</h1>
+<style>
+  .admin-workspace {
+    --admin-ink: #17243b;
+    --admin-muted: #786d5f;
+    --admin-line: #eadcb9;
+    --admin-teal: #08295f;
+    --admin-teal-dark: #041b45;
+    --admin-soft: #fff8e9;
+    max-width: 1180px;
+    margin: 1.25rem auto 3rem;
+    color: var(--admin-ink);
+  }
+  .admin-workspace * { box-sizing: border-box; }
+  .admin-workspace .admin-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: clamp(1.35rem, 3vw, 2.2rem);
+    border: 1px solid #fff0bf;
+    border-radius: 22px;
+    background: linear-gradient(115deg, #fff8e9 0%, #fff8e9 58%, #fff6ee 100%);
+  }
+  .admin-workspace .hero-copy { position: relative; z-index: 1; max-width: 680px; }
+  .admin-workspace .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    margin-bottom: .7rem;
+    color: var(--admin-teal-dark);
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .admin-workspace .admin-hero h1 {
+    margin: 0;
+    color: var(--admin-ink);
+    font-size: clamp(1.8rem, 4vw, 2.65rem);
+    line-height: 1.1;
+    letter-spacing: -.04em;
+  }
+  .admin-workspace .admin-hero p {
+    max-width: 610px;
+    margin: .8rem 0 0;
+    color: #786d5f;
+    line-height: 1.65;
+  }
+  .admin-workspace .hero-mark {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 94px;
+    height: 94px;
+    border: 1px solid rgba(7,143,134,.15);
+    border-radius: 26px;
+    background: rgba(255,255,255,.72);
+    color: var(--admin-teal);
+    font-size: 2.65rem;
+    box-shadow: 0 12px 28px rgba(32,51,74,.06);
+  }
+  .admin-workspace .section-block { margin-top: 1.7rem; }
+  .admin-workspace .section-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: .85rem;
+  }
+  .admin-workspace .section-heading h2 {
+    margin: 0;
+    color: var(--admin-ink);
+    font-size: 1.2rem;
+    letter-spacing: -.02em;
+  }
+  .admin-workspace .section-heading p {
+    margin: .25rem 0 0;
+    color: var(--admin-muted);
+    font-size: .9rem;
+  }
+  .admin-workspace .status-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .8rem;
+  }
+  .admin-workspace .status-card {
+    min-width: 0;
+    padding: 1rem 1.05rem;
+    border: 1px solid var(--admin-line);
+    border-radius: 15px;
+    background: #fff;
+  }
+  .admin-workspace .status-card .status-name {
+    display: block;
+    color: var(--admin-muted);
+    font-size: .82rem;
+    font-weight: 650;
+  }
+  .admin-workspace .status-card strong {
+    display: block;
+    margin-top: .35rem;
+    color: var(--admin-ink);
+    font-size: 1.8rem;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .admin-workspace .panel {
+    border: 1px solid var(--admin-line);
+    border-radius: 17px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(32,51,74,.035);
+  }
+  .admin-workspace .panel-pad { padding: 1.1rem; }
+  .admin-workspace .table-wrap { width: 100%; overflow-x: auto; border-radius: 0 0 17px 17px; }
+  .admin-workspace table {
+    width: 100%;
+    min-width: 760px;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: .9rem;
+  }
+  .admin-workspace th {
+    padding: .85rem .9rem;
+    border: 0;
+    border-bottom: 1px solid var(--admin-line);
+    background: #f7faf8;
+    color: #617486;
+    font-size: .73rem;
+    font-weight: 800;
+    letter-spacing: .065em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .admin-workspace td {
+    padding: .85rem .9rem;
+    border: 0;
+    border-bottom: 1px solid #edf2ef;
+    color: #33404f;
+    vertical-align: middle;
+  }
+  .admin-workspace tbody tr:last-child td { border-bottom: 0; }
+  .admin-workspace tbody tr:hover { background: #fbfdfc; }
+  .admin-workspace .user-link { color: var(--admin-teal-dark); font-weight: 750; text-decoration: none; }
+  .admin-workspace .user-link:hover { text-decoration: underline; }
+  .admin-workspace .secondary-line { display: block; margin-top: .18rem; color: var(--admin-muted); font-size: .78rem; }
+  .admin-workspace .state-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: .28rem .58rem;
+    border-radius: 999px;
+    background: #eaf7f0;
+    color: #18764e;
+    font-size: .75rem;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+  .admin-workspace .state-pill.inactive { background: #f1f3f5; color: #667085; }
+  .admin-workspace .admin-workspace-input,
+  .admin-workspace input[type="text"],
+  .admin-workspace select {
+    width: 100%;
+    min-height: 40px;
+    padding: .55rem .7rem;
+    border: 1px solid #eadcb9;
+    border-radius: 9px;
+    background: #fff;
+    color: #17243b;
+    font: inherit;
+  }
+  .admin-workspace input:focus,
+  .admin-workspace select:focus {
+    outline: 3px solid rgba(7,143,134,.13);
+    border-color: var(--admin-teal);
+  }
+  .admin-workspace .filters {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(160px, 220px) auto;
+    gap: .7rem;
+    align-items: end;
+  }
+  .admin-workspace .field-label {
+    display: block;
+    margin-bottom: .35rem;
+    color: #52677b;
+    font-size: .78rem;
+    font-weight: 750;
+  }
+  .admin-workspace button {
+    min-height: 38px;
+    padding: .52rem .8rem;
+    border: 1px solid #eadcb9;
+    border-radius: 9px;
+    background: #fff;
+    color: #315166;
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background .15s ease, transform .15s ease;
+  }
+  .admin-workspace button:hover { background: #fff8e9; transform: translateY(-1px); }
+  .admin-workspace .primary-button {
+    border-color: var(--admin-teal);
+    background: var(--admin-teal);
+    color: #fff;
+  }
+  .admin-workspace .primary-button:hover { background: #041b45; }
+  .admin-workspace .danger-button { border-color: #f1d6d3; color: #a23a32; }
+  .admin-workspace .danger-button:hover { background: #fff5f4; }
+  .admin-workspace .action-stack { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .admin-workspace .role-form { min-width: 120px; }
+  .admin-workspace .empty-state {
+    padding: 1.7rem 1rem;
+    color: var(--admin-muted);
+    text-align: center;
+  }
+  .admin-workspace .empty-state strong { display: block; margin-bottom: .3rem; color: var(--admin-ink); }
+  .admin-workspace .count-highlight { color: var(--admin-teal-dark); font-weight: 800; }
+  @media (max-width: 760px) {
+    .admin-workspace .status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .admin-workspace .filters { grid-template-columns: 1fr; }
+    .admin-workspace .hero-mark { width: 70px; height: 70px; border-radius: 20px; font-size: 2rem; }
+  }
+  @media (max-width: 480px) {
+    .admin-workspace .admin-hero { align-items: flex-start; }
+    .admin-workspace .hero-mark { width: 54px; height: 54px; border-radius: 16px; font-size: 1.55rem; }
+    .admin-workspace .status-grid { gap: .55rem; }
+    .admin-workspace .status-card { padding: .8rem; }
+    .admin-workspace .status-card strong { font-size: 1.5rem; }
+  }
+</style>
 
-<h2>CQ-01: Report Counts by Status</h2>
-<table>
-  <thead>
-    <tr>
-      <th>Report Status</th>
-      <th>Total Reports</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for row in status_counts %}
-    <tr>
-      <td>{{ row.status }}</td>
-      <td>{{ row.report_count }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+<div class="admin-workspace">
+  <header class="admin-hero">
+    <div class="hero-copy">
+      <span class="eyebrow">Administration · FR-10 / CQ-01</span>
+      <h1>Community overview</h1>
+      <p>Review community reports, monitor account health and manage member access from one workspace.</p>
+      <a href="{{ url_for('reviews.admin_reports') }}" class="primary-button" style="display:inline-flex;align-items:center;margin-top:12px;padding:10px 16px;border:1px solid #e2b938;border-radius:9px;background:#f4c84a;color:#08295f;text-decoration:none;font-weight:750;">Review community reports →</a>
+    </div>
+    <div class="hero-mark" aria-hidden="true">♧</div>
+  </header>
 
-<h2>CQ-01: Top 5 Most Reported Users</h2>
-{% if top_reported %}
-<table>
-  <thead>
-    <tr>
-      <th>User ID</th>
-      <th>Username</th>
-      <th>Full Name</th>
-      <th>Account Status</th>
-      <th>Total Reports</th>
-      <th>Open / Under Review</th>
-      <th>Avg Rating</th>
-      <th>Reviews</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for u in top_reported %}
-    <tr>
-      <td>{{ u.user_id }}</td>
-      <td>{{ u.username }}</td>
-      <td>{{ u.full_name }}</td>
-      <td>{{ 'Active' if u.is_active else 'Inactive' }}</td>
-      <td><strong>{{ u.report_count }}</strong></td>
-      <td>{{ u.unresolved_reports }}</td>
-      <td>{{ u.avg_rating if u.avg_rating is not none else 'N/A' }}</td>
-      <td>{{ u.review_count }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<p class="muted">No user reports found in the database.</p>
-{% endif %}
+  <section class="section-block" aria-labelledby="report-status-heading">
+    <div class="section-heading">
+      <div>
+        <h2 id="report-status-heading">Reports by status</h2>
+        <p>CQ-01 · Current moderation workload</p>
+      </div>
+    </div>
+    <div class="status-grid">
+      {% for row in status_counts %}
+        <article class="status-card">
+          <span class="status-name">{{ row.status }}</span>
+          <strong>{{ row.report_count }}</strong>
+        </article>
+      {% else %}
+        <div class="panel empty-state">No report status data available.</div>
+      {% endfor %}
+    </div>
+  </section>
 
-<hr style="margin: 2rem 0;">
-
-<h2>Manage User Accounts (FR-01, FR-10)</h2>
-<form method="get" action="{{ url_for('users.admin_users') }}">
-  <input type="text" name="q" value="{{ search }}" placeholder="Search username, name, email...">
-  <select name="status">
-    <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All statuses</option>
-    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active only</option>
-    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive only</option>
-  </select>
-  <button type="submit">Filter</button>
-</form>
-
-<table>
-  <thead>
-    <tr>
-      <th>ID</th>
-      <th>Username</th>
-      <th>Full Name</th>
-      <th>Email</th>
-      <th>Time Zone</th>
-      <th>Role</th>
-      <th>Status</th>
-      <th>Actions</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for u in users %}
-    <tr>
-      <td>{{ u.user_id }}</td>
-      <td><a href="{{ url_for('users.user_profile', user_id=u.user_id) }}">{{ u.username }}</a></td>
-      <td>{{ u.full_name }}</td>
-      <td>{{ u.email }}</td>
-      <td>{{ u.timezone }}</td>
-      <td>
-        <form method="post" action="{{ url_for('users.admin_update_role', user_id=u.user_id) }}" style="display:inline;">
-          <select name="role_id" onchange="this.form.submit()">
-            {% for r in roles %}
-              <option value="{{ r.role_id }}" {% if r.role_id == u.role_id %}selected{% endif %}>{{ r.role_name }}</option>
+  <section class="section-block" aria-labelledby="top-reported-heading">
+    <div class="section-heading">
+      <div>
+        <h2 id="top-reported-heading">Most reported accounts</h2>
+        <p>CQ-01 · Top five users with reports</p>
+      </div>
+    </div>
+    <div class="panel table-wrap">
+      {% if top_reported %}
+        <table>
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Account status</th>
+              <th>Total reports</th>
+              <th>Open / under review</th>
+              <th>Average rating</th>
+              <th>Reviews</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in top_reported %}
+              <tr>
+                <td>
+                  <a class="user-link" href="{{ url_for('matching.partner_detail', user_id=session['user_id'], partner_id=u.user_id) }}">{{ u.full_name }}</a>
+                  <span class="secondary-line">@{{ u.username }} · #{{ u.user_id }}</span>
+                </td>
+                <td><span class="state-pill {{ '' if u.is_active else 'inactive' }}">{{ 'Active' if u.is_active else 'Inactive' }}</span></td>
+                <td><span class="count-highlight">{{ u.report_count }}</span></td>
+                <td>{{ u.unresolved_reports }}</td>
+                <td>{{ u.avg_rating if u.avg_rating is not none else 'N/A' }}</td>
+                <td>{{ u.review_count }}</td>
+              </tr>
             {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">
+          <strong>No reported accounts</strong>
+          No user reports found in the database.
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="section-block" aria-labelledby="manage-users-heading">
+    <div class="section-heading">
+      <div>
+        <h2 id="manage-users-heading">Manage user accounts</h2>
+        <p>FR-01 / FR-10 · Search members, update roles and manage account status.</p>
+      </div>
+    </div>
+
+    <div class="panel panel-pad">
+      <form class="filters" method="get" action="{{ url_for('users.admin_users') }}">
+        <div>
+          <label class="field-label" for="admin-user-search">Search members</label>
+          <input id="admin-user-search" type="text" name="q" value="{{ search }}" placeholder="Username, full name or email...">
+        </div>
+        <div>
+          <label class="field-label" for="admin-user-status">Account status</label>
+          <select id="admin-user-status" name="status">
+            <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All statuses</option>
+            <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active only</option>
+            <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive only</option>
           </select>
-        </form>
-      </td>
-      <td>{{ 'Active' if u.is_active else 'Inactive' }}</td>
-      <td>
-        <form method="post" action="{{ url_for('users.admin_toggle_active', user_id=u.user_id) }}" style="display:inline;">
-          <button type="submit">{{ 'Deactivate' if u.is_active else 'Activate' }}</button>
-        </form>
-        <form method="post" action="{{ url_for('users.admin_delete_user', user_id=u.user_id) }}" style="display:inline;"
-              onsubmit="return confirm('Delete user if no history exists, or deactivate & anonymize if history exists?');">
-          <button type="submit">Delete / Anonymize</button>
-        </form>
-      </td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+        </div>
+        <button class="primary-button" type="submit">Apply filters</button>
+      </form>
+    </div>
+
+    <div class="panel table-wrap" style="margin-top: .9rem;">
+      {% if users %}
+        <table>
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Email</th>
+              <th>Time zone</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Account actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td>
+                  <a class="user-link" href="{{ url_for('matching.partner_detail', user_id=session['user_id'], partner_id=u.user_id) }}">{{ u.full_name }}</a>
+                  <span class="secondary-line">@{{ u.username }} · #{{ u.user_id }}</span>
+                </td>
+                <td>{{ u.email }}</td>
+                <td>{{ u.timezone }}</td>
+                <td>
+                  <form class="role-form" method="post" action="{{ url_for('users.admin_update_role', user_id=u.user_id) }}">
+                    <label class="field-label" for="role-{{ u.user_id }}">Role</label>
+                    <select id="role-{{ u.user_id }}" name="role_id" onchange="this.form.submit()">
+                      {% for r in roles %}
+                        <option value="{{ r.role_id }}" {% if r.role_id == u.role_id %}selected{% endif %}>{{ r.role_name }}</option>
+                      {% endfor %}
+                    </select>
+                  </form>
+                </td>
+                <td><span class="state-pill {{ '' if u.is_active else 'inactive' }}">{{ 'Active' if u.is_active else 'Inactive' }}</span></td>
+                <td>
+                  <div class="action-stack">
+                    <form method="post" action="{{ url_for('users.admin_toggle_active', user_id=u.user_id) }}">
+                      <button type="submit">{{ 'Deactivate' if u.is_active else 'Activate' }}</button>
+                    </form>
+                    <form method="post" action="{{ url_for('users.admin_delete_user', user_id=u.user_id) }}"
+                          onsubmit="return confirm('Delete user if no history exists, or deactivate & anonymize if history exists?');">
+                      <button class="danger-button" type="submit">Delete / Anonymize</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">
+          <strong>No users match these filters</strong>
+          Try changing the search term or account status filter.
+        </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
 {% endblock %}

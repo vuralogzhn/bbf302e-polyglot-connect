@@ -1,54 +1,362 @@
 {% extends "base.html" %}
-{% block title %}Partners for {{ user.full_name }}{% endblock %}
+{% block title %}Find Language Partners - PolyGlot Connect{% endblock %}
 {% block content %}
-<h1>Partner recommendations for {{ user.full_name }}</h1>
-<p class="muted">FR-11 / CQ-03: complementary languages and overlapping weekly availability,
-  compared in UTC (user time zone: {{ user.timezone }}).
-  <a href="{{ url_for('matching.user_availability', user_id=user.user_id) }}">Edit availability</a></p>
+<style>
+  .partner-page {
+    --partner-ink: #17243b;
+    --partner-muted: #786d5f;
+    --partner-teal: #08295f;
+    --partner-teal-dark: #041b45;
+    --partner-mint: #fff0bf;
+    --partner-line: #e4ebe9;
+    color: var(--partner-ink);
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+  .partner-page * { box-sizing: border-box; }
+  .partner-hero {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 24px;
+    align-items: center;
+    padding: clamp(24px, 4vw, 42px);
+    border: 1px solid #dcece6;
+    border-radius: 26px;
+    background: linear-gradient(115deg, #fff8e9 0%, #fff8e9 62%, #fff8eb 100%);
+  }
+  .partner-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    margin-bottom: 12px;
+    padding: 7px 11px;
+    border-radius: 999px;
+    background: #d9f0e7;
+    color: #167d70;
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .partner-hero h1 {
+    max-width: 650px;
+    margin: 0;
+    color: var(--partner-ink);
+    font-size: clamp(2rem, 4.5vw, 3.25rem);
+    line-height: 1.06;
+    letter-spacing: -.045em;
+  }
+  .partner-hero p {
+    max-width: 650px;
+    margin: 14px 0 0;
+    color: var(--partner-muted);
+    line-height: 1.7;
+  }
+  .partner-hero-art {
+    display: grid;
+    place-items: center;
+    width: 132px;
+    height: 132px;
+    border: 1px solid rgba(8, 143, 134, .12);
+    border-radius: 35px;
+    background: rgba(255,255,255,.72);
+    color: #08295f;
+    font-size: 3.6rem;
+    transform: rotate(4deg);
+  }
+  .partner-hero-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 21px; }
+  .partner-link-button, .partner-refresh-button, .partner-action-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 10px 15px;
+    border: 0;
+    border-radius: 12px;
+    font: inherit;
+    font-size: .88rem;
+    font-weight: 750;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+  }
+  .partner-link-button:hover, .partner-refresh-button:hover, .partner-action-button:hover { transform: translateY(-1px); }
+  .partner-link-button.primary, .partner-refresh-button {
+    background: var(--partner-teal);
+    color: #fff;
+    box-shadow: 0 7px 16px rgba(7,143,134,.16);
+  }
+  .partner-link-button.secondary {
+    border: 1px solid #cfe3dc;
+    background: rgba(255,255,255,.82);
+    color: var(--partner-ink);
+  }
+  .partner-flashes { display: grid; gap: 8px; margin: 16px 0; }
+  .partner-flash { padding: 12px 15px; border: 1px solid #d8ebe2; border-radius: 12px; background: #fff8e9; color: #236b52; }
+  .partner-section { margin-top: 32px; }
+  .partner-section-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 15px;
+  }
+  .partner-section-heading h2 { margin: 0; color: var(--partner-ink); font-size: clamp(1.25rem, 2.6vw, 1.65rem); letter-spacing: -.025em; }
+  .partner-section-heading p { margin: 5px 0 0; color: var(--partner-muted); font-size: .9rem; line-height: 1.5; }
+  .partner-refresh-form { margin: 0; }
+  .partner-refresh-button { white-space: nowrap; }
+  .partner-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+  .partner-card {
+    min-width: 0;
+    padding: 19px;
+    border: 1px solid var(--partner-line);
+    border-radius: 19px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(28, 54, 69, .045);
+  }
+  .partner-card-top { display: flex; align-items: flex-start; gap: 13px; }
+  .partner-avatar {
+    display: grid;
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+    border-radius: 15px;
+    background: linear-gradient(145deg, #dff3eb, #eaf2fb);
+    color: #08295f;
+    font-size: 1.25rem;
+    font-weight: 850;
+  }
+  .partner-person { min-width: 0; flex: 1; }
+  .partner-person h3 { margin: 1px 0 3px; color: var(--partner-ink); font-size: 1.05rem; }
+  .partner-person p { margin: 0; color: var(--partner-muted); font-size: .84rem; overflow-wrap: anywhere; }
+  .partner-person a { color: inherit; text-decoration: none; }
+  .partner-person a:hover { color: var(--partner-teal-dark); text-decoration: underline; }
+  .partner-status {
+    flex: 0 0 auto;
+    padding: 6px 9px;
+    border-radius: 999px;
+    background: #eff5f3;
+    color: #536b65;
+    font-size: .72rem;
+    font-weight: 800;
+  }
+  .partner-status.saved { background: #e6f5eb; color: #26734d; }
+  .partner-status.viewed { background: #eaf2ff; color: #426a9c; }
+  .partner-status.inactive { background: #fff0e9; color: #a55335; }
+  .partner-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 17px; }
+  .partner-metric { padding: 11px 12px; border-radius: 12px; background: #f6f9f8; }
+  .partner-metric span { display: block; margin-bottom: 4px; color: var(--partner-muted); font-size: .72rem; }
+  .partner-metric strong { color: var(--partner-ink); font-size: .96rem; }
+  .partner-score { color: var(--partner-teal-dark) !important; }
+  .partner-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #edf1ef; }
+  .partner-card-footer a { color: var(--partner-teal-dark); font-size: .87rem; font-weight: 800; text-decoration: none; }
+  .partner-card-footer a:hover { text-decoration: underline; }
+  /* Keep the Arrange session link the same size as the adjacent action buttons. */
+  .partner-card-footer a.partner-action-button { font-size: .76rem; font-weight: 750; text-decoration: none; }
+  .partner-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .partner-actions form { display: inline; margin: 0; }
+  .partner-action-button { min-height: 34px; padding: 7px 10px; border: 1px solid #dce9e4; background: #fff; color: #456057; font-size: .76rem; }
+  .partner-action-button.arrange { border-color: var(--partner-teal); background: var(--partner-teal); color: #fff; text-decoration: none; }
+  .partner-action-button.arrange:hover { border-color: var(--partner-teal-dark); background: var(--partner-teal-dark); color: #fff; }
+  .partner-action-button.dismiss { border-color: #f0dfda; color: #a65344; }
+  .partner-empty {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 22px;
+    border: 1px dashed #eadcb9;
+    border-radius: 18px;
+    background: #f8fbf9;
+  }
+  .partner-empty-mark { display: grid; flex: 0 0 46px; width: 46px; height: 46px; place-items: center; border-radius: 14px; background: #fff0bf; color: #08295f; font-size: 1.35rem; }
+  .partner-empty strong { display: block; margin-bottom: 4px; color: var(--partner-ink); }
+  .partner-empty p { margin: 0; color: var(--partner-muted); font-size: .88rem; line-height: 1.5; }
+  .partner-note { margin-top: 25px; padding: 15px 17px; border-radius: 14px; background: #fff8eb; color: #80643a; font-size: .84rem; line-height: 1.6; }
+  @media (max-width: 720px) {
+    .partner-hero { grid-template-columns: 1fr; }
+    .partner-hero-art { position: absolute; right: 20px; top: 20px; width: 72px; height: 72px; border-radius: 22px; font-size: 2rem; opacity: .8; }
+    .partner-hero-copy { padding-right: 48px; }
+    .partner-grid { grid-template-columns: 1fr; }
+    .partner-section-heading { align-items: flex-start; flex-direction: column; }
+  }
+  @media (max-width: 430px) {
+    .partner-card { padding: 15px; }
+    .partner-card-top { flex-wrap: wrap; }
+    .partner-card-footer { align-items: flex-start; flex-direction: column; }
+  }
+</style>
 
-{% for category, message in get_flashed_messages(with_categories=true) %}
-  <p class="muted"><strong>{{ message }}</strong></p>
-{% endfor %}
+<div class="partner-page">
+  <section class="partner-hero">
+    <div class="partner-hero-copy">
+      <div class="partner-eyebrow">FR-11 · CQ-03 · Partner discovery</div>
+      <h1>Find someone to share a language with.</h1>
+      <p>Explore people with complementary language goals and overlapping weekly availability. Recommendations compare schedules across time zones, using UTC.</p>
+      <div class="partner-hero-links">
+        <a class="partner-link-button primary" href="{{ url_for('matching.user_availability', user_id=user.user_id) }}">Edit my availability</a>
+      </div>
+    </div>
+    <div class="partner-hero-art" aria-hidden="true">✦</div>
+  </section>
 
-<h2>Saved recommendations (Partner_Matches)</h2>
-<form method="post" action="{{ url_for('matching.refresh_partners', user_id=user.user_id) }}">
-  <button type="submit">Recalculate recommendations</button>
-</form>
-<table>
-  <tr><th>Partner</th><th>Time zone</th><th>Score</th><th>Status</th><th>Action</th></tr>
-  {% for m in stored %}
-  <tr>
-    <td><a href="{{ url_for('matching.partner_detail', user_id=user.user_id, partner_id=m.partner_user_id) }}">{{ m.full_name }}</a> ({{ m.username }}){% if not m.is_active %} <em>(account inactive)</em>{% endif %}</td>
-    <td>{{ m.timezone }}</td>
-    <td>{{ m.compatibility_score }}</td>
-    <td>{{ m.status }}</td>
-    <td>
-      {% for st in ['Saved', 'Dismissed'] %}
-      <form method="post" style="display:inline"
-            action="{{ url_for('matching.set_match_status', user_id=user.user_id, partner_id=m.partner_user_id) }}">
-        <input type="hidden" name="status" value="{{ st }}">
-        <button type="submit">{{ 'Save' if st == 'Saved' else 'Dismiss' }}</button>
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="partner-flashes"><div class="partner-flash"><strong>{{ message }}</strong></div></div>
+  {% endfor %}
+
+  <section class="partner-section">
+    <div class="partner-section-heading">
+      <div>
+        <h2>Your recommendations</h2>
+        <p>Recommended and viewed matches waiting for your decision.</p>
+      </div>
+      <form class="partner-refresh-form" method="post" action="{{ url_for('matching.refresh_partners', user_id=user.user_id) }}">
+        <button class="partner-refresh-button" type="submit">↻ Recalculate recommendations</button>
       </form>
-      {% endfor %}
-    </td>
-  </tr>
-  {% else %}
-  <tr><td colspan="5">No active recommendations.</td></tr>
-  {% endfor %}
-</table>
+    </div>
 
-<h2>Live CQ-03 result</h2>
-<table>
-  <tr><th>Partner</th><th>Time zone</th><th>Weekly overlap (min)</th><th>Score</th></tr>
-  {% for p in live %}
-  <tr>
-    <td><a href="{{ url_for('matching.partner_detail', user_id=user.user_id, partner_id=p.user_id) }}">{{ p.full_name }}</a> ({{ p.username }})</td>
-    <td>{{ p.timezone }}</td>
-    <td>{{ p.overlap_minutes }}</td>
-    <td>{{ p.compatibility_score }}</td>
-  </tr>
-  {% else %}
-  <tr><td colspan="4">No matching partners.</td></tr>
-  {% endfor %}
-</table>
+    {% if stored %}
+      <div class="partner-grid">
+        {% for m in stored %}
+          <article class="partner-card">
+            <div class="partner-card-top">
+              <div class="partner-avatar" aria-hidden="true">{{ m.full_name[:1]|upper if m.full_name else m.username[:1]|upper }}</div>
+              <div class="partner-person">
+                <h3><a href="{{ url_for('matching.partner_detail', user_id=user.user_id, partner_id=m.partner_user_id) }}">{{ m.full_name }}</a></h3>
+                <p>@{{ m.username }}</p>
+              </div>
+              {% if not m.is_active %}
+                <span class="partner-status inactive">Inactive account</span>
+              {% elif m.status == 'Viewed' %}
+                <span class="partner-status viewed">Viewed</span>
+              {% else %}
+                <span class="partner-status">{{ m.status }}</span>
+              {% endif %}
+            </div>
+            <div class="partner-metrics">
+              <div class="partner-metric"><span>Time zone</span><strong>{{ m.timezone }}</strong></div>
+              <div class="partner-metric"><span>Compatibility</span><strong class="partner-score">{{ m.compatibility_score }}%</strong></div>
+            </div>
+            <div class="partner-card-footer">
+              <a href="{{ url_for('matching.partner_detail', user_id=user.user_id, partner_id=m.partner_user_id) }}">View partner →</a>
+              <div class="partner-actions">
+                {% for st in ['Saved', 'Dismissed'] %}
+                  <form method="post" action="{{ url_for('matching.set_match_status', user_id=user.user_id, partner_id=m.partner_user_id) }}">
+                    <input type="hidden" name="status" value="{{ st }}">
+                    <button class="partner-action-button {{ 'dismiss' if st == 'Dismissed' else '' }}" type="submit">{{ 'Save' if st == 'Saved' else 'Dismiss' }}</button>
+                  </form>
+                {% endfor %}
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="partner-empty">
+        <div class="partner-empty-mark" aria-hidden="true">♡</div>
+        <div><strong>No active recommendations yet.</strong><p>Complete your language preferences and add weekly availability, then recalculate to look for compatible partners.</p></div>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="partner-section">
+    <div class="partner-section-heading">
+      <div>
+        <h2>Saved partners</h2>
+        <p>People you saved for later. They are excluded from new recommendations and live matches.</p>
+      </div>
+    </div>
+
+    {% if saved %}
+      <div class="partner-grid">
+        {% for m in saved %}
+          <article class="partner-card">
+            <div class="partner-card-top">
+              <div class="partner-avatar" aria-hidden="true">{{ m.full_name[:1]|upper if m.full_name else m.username[:1]|upper }}</div>
+              <div class="partner-person">
+                <h3><a href="{{ url_for('matching.partner_detail', user_id=user.user_id, partner_id=m.partner_user_id) }}">{{ m.full_name }}</a></h3>
+                <p>@{{ m.username }}</p>
+              </div>
+              {% if not m.is_active %}
+                <span class="partner-status inactive">Inactive account</span>
+              {% else %}
+                <span class="partner-status saved">Saved</span>
+              {% endif %}
+            </div>
+            <div class="partner-metrics">
+              <div class="partner-metric"><span>Time zone</span><strong>{{ m.timezone }}</strong></div>
+              <div class="partner-metric"><span>Compatibility</span><strong class="partner-score">{{ m.compatibility_score }}%</strong></div>
+            </div>
+            <div class="partner-card-footer">
+              <a href="{{ url_for('matching.partner_detail', user_id=user.user_id, partner_id=m.partner_user_id) }}">View partner →</a>
+              <div class="partner-actions">
+                {% if m.is_active %}
+                  <a class="partner-action-button arrange" href="{{ url_for('sessions.arrange_session', user_id=user.user_id, partner_id=m.partner_user_id, single_partner=1) }}">Arrange session →</a>
+                {% endif %}
+                <form method="post" action="{{ url_for('matching.set_match_status', user_id=user.user_id, partner_id=m.partner_user_id) }}">
+                  <input type="hidden" name="status" value="Recommended">
+                  <button class="partner-action-button" type="submit">Remove saved</button>
+                </form>
+                <form method="post" action="{{ url_for('matching.set_match_status', user_id=user.user_id, partner_id=m.partner_user_id) }}">
+                  <input type="hidden" name="status" value="Dismissed">
+                  <button class="partner-action-button dismiss" type="submit">Dismiss</button>
+                </form>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="partner-empty">
+        <div class="partner-empty-mark" aria-hidden="true">♡</div>
+        <div><strong>You haven't saved anyone yet.</strong><p>Use Save on a recommendation to keep that person here for easy access later.</p></div>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="partner-section">
+    <div class="partner-section-heading">
+      <div>
+        <h2>Live matches</h2>
+        <p>Current CQ-03 results based on complementary languages and shared time.</p>
+      </div>
+    </div>
+
+    {% if live %}
+      <div class="partner-grid">
+        {% for p in live %}
+          <article class="partner-card">
+            <div class="partner-card-top">
+              <div class="partner-avatar" aria-hidden="true">{{ p.full_name[:1]|upper if p.full_name else p.username[:1]|upper }}</div>
+              <div class="partner-person">
+                <h3><a href="{{ url_for('matching.partner_detail', user_id=user.user_id, partner_id=p.user_id) }}">{{ p.full_name }}</a></h3>
+                <p>@{{ p.username }}</p>
+              </div>
+              <span class="partner-status saved">Live match</span>
+            </div>
+            <div class="partner-metrics">
+              <div class="partner-metric"><span>Time zone</span><strong>{{ p.timezone }}</strong></div>
+              <div class="partner-metric"><span>Weekly overlap</span><strong>{{ p.overlap_minutes }} min</strong></div>
+              <div class="partner-metric"><span>Compatibility score</span><strong class="partner-score">{{ p.compatibility_score }}%</strong></div>
+              <div class="partner-metric"><span>Match type</span><strong>Language + time</strong></div>
+            </div>
+            <div class="partner-card-footer">
+              <a href="{{ url_for('matching.partner_detail', user_id=user.user_id, partner_id=p.user_id) }}">View partner →</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="partner-empty">
+        <div class="partner-empty-mark" aria-hidden="true">⌕</div>
+        <div><strong>No matching partners found right now.</strong><p>Try adding more languages or adjusting your weekly availability to widen the pool of possible matches.</p></div>
+      </div>
+    {% endif %}
+  </section>
+
+  <div class="partner-note">Compatibility is calculated from complementary native and learning languages plus overlapping weekly availability. Time slots are compared in UTC; your local time zone is {{ user.timezone }}.</div>
+</div>
 {% endblock %}

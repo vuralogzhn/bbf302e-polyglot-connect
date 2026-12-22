@@ -4,85 +4,659 @@
 
 {% block content %}
 <style>
-  .conversation-page { max-width: 900px; margin: 1.5rem auto; }
-  .conversation-page .chat-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding-bottom: 1rem; border-bottom: 1px solid #e2e8f0; }
-  .conversation-page .chat-header h1 { margin: 0 0 .2rem; font-size: 1.45rem; }
-  .conversation-page .muted { color: #667085; }
-  .conversation-page .chat-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
-  .conversation-page .action-link { display: inline-block; padding: .5rem .75rem; border: 1px solid #cbd5e1; border-radius: 8px; color: #1f2937; text-decoration: none; background: #fff; }
-  .conversation-page .action-link:hover { background: #f8fafc; }
-  .conversation-page .chat-history { min-height: 300px; max-height: 62vh; overflow-y: auto; padding: 1.25rem; margin-top: 1rem; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
-  .conversation-page .message-line { display: flex; margin: .75rem 0; }
-  .conversation-page .message-line.mine { justify-content: flex-end; }
-  .conversation-page .message-line.theirs { justify-content: flex-start; }
-  .conversation-page .message-bubble { max-width: min(74%, 620px); padding: .75rem .9rem; border-radius: 14px; background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgba(16,24,40,.04); overflow-wrap: anywhere; }
-  .conversation-page .mine .message-bubble { background: #eaf1ff; border-color: #d8e4ff; }
-  .conversation-page .message-author { display: block; margin-bottom: .25rem; color: #475467; font-size: .78rem; font-weight: 650; }
-  .conversation-page .message-content { margin: 0; white-space: pre-wrap; line-height: 1.5; }
-  .conversation-page .message-time { display: block; margin-top: .4rem; color: #667085; text-align: right; font-size: .72rem; }
-  .conversation-page .empty-history { padding: 2rem 1rem; text-align: center; color: #667085; }
-  .conversation-page .composer { display: flex; align-items: end; gap: .65rem; margin-top: 1rem; }
-  .conversation-page .composer textarea { flex: 1; min-width: 0; min-height: 48px; max-height: 160px; padding: .75rem; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; resize: vertical; }
-  .conversation-page .composer button { padding: .75rem 1.1rem; border: 0; border-radius: 9px; background: #294b91; color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
-  .conversation-page .composer button:hover { background: #203d79; }
-  .conversation-page .composer button:disabled { opacity: .5; cursor: not-allowed; }
-  .conversation-page .notice { margin-top: 1rem; padding: .85rem 1rem; border: 1px solid #e2e8f0; border-radius: 9px; background: #f8fafc; color: #475467; }
-  @media (max-width: 600px) {
-    .conversation-page .chat-history { padding: .75rem; max-height: 58vh; }
-    .conversation-page .message-bubble { max-width: 88%; }
-    .conversation-page .composer { align-items: stretch; flex-direction: column; }
-    .conversation-page .composer button { align-self: flex-end; }
+  .chat-page {
+    --chat-ink: #17243b;
+    --chat-muted: #786d5f;
+    --chat-line: #eadcb9;
+    --chat-teal: #08295f;
+    --chat-mint: #fff0bf;
+    width: min(100%, 980px);
+    margin: 1.25rem auto 2.5rem;
+    color: var(--chat-ink);
+  }
+
+  .chat-page, .chat-page * { box-sizing: border-box; }
+  .chat-page a { text-decoration: none; }
+
+  .chat-page .chat-topline {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: .85rem;
+    color: var(--chat-muted);
+    font-size: .78rem;
+    font-weight: 750;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+
+  .chat-page .chat-topline a {
+    color: var(--chat-teal);
+    font-size: .82rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .chat-page .chat-card {
+    overflow: hidden;
+    border: 1px solid var(--chat-line);
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 16px 45px rgba(36, 69, 68, .07);
+  }
+
+  .chat-page .chat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.15rem 1.35rem;
+    border-bottom: 1px solid var(--chat-line);
+    background: linear-gradient(115deg, #fff8e9 0%, #fff 72%);
+  }
+
+  .chat-page .partner-identity {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: .85rem;
+  }
+
+  .chat-page .partner-avatar {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    place-items: center;
+    border: 1px solid #eadcb9;
+    border-radius: 16px;
+    background: #fff0bf;
+    color: #041b45;
+    font-size: 1.15rem;
+    font-weight: 800;
+  }
+
+  .chat-page .partner-meta { min-width: 0; }
+  .chat-page .partner-meta h1 {
+    overflow: hidden;
+    margin: 0 0 .18rem;
+    color: var(--chat-ink);
+    font-size: 1.18rem;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chat-page .partner-meta p {
+    overflow: hidden;
+    margin: 0;
+    color: var(--chat-muted);
+    font-size: .86rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chat-page .chat-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .5rem;
+  }
+
+  .chat-page .chat-link {
+    display: inline-flex;
+    min-height: 38px;
+    align-items: center;
+    justify-content: center;
+    padding: .5rem .8rem;
+    border: 1px solid #eadcb9;
+    border-radius: 11px;
+    background: #fff;
+    color: #33404f;
+    font-size: .84rem;
+    font-weight: 700;
+    transition: background .18s ease, border-color .18s ease, transform .18s ease;
+  }
+
+  .chat-page .chat-link:hover {
+    transform: translateY(-1px);
+    border-color: #eadcb9;
+    background: #fff8e9;
+  }
+  .chat-page .chat-link.chat-link-report {
+    border-color: #f0d1cf;
+    color: #9d302d;
+    background: #fff7f6;
+  }
+  .chat-page .chat-link.chat-link-report:hover {
+    border-color: #e9bdb6;
+    color: #71362f;
+    background: #fff0ed;
+  }
+
+  .chat-page .chat-history {
+    display: flex;
+    min-height: 330px;
+    max-height: 58vh;
+    flex-direction: column;
+    gap: .35rem;
+    overflow-y: auto;
+    padding: 1.35rem clamp(.85rem, 3vw, 1.6rem);
+    background:
+      radial-gradient(circle at 12% 14%, rgba(207, 239, 226, .28), transparent 23%),
+      #f7faf9;
+  }
+
+  .chat-page .history-caption {
+    align-self: center;
+    margin: 0 0 .75rem;
+    padding: .34rem .7rem;
+    border: 1px solid #e5eeea;
+    border-radius: 999px;
+    background: rgba(255,255,255,.82);
+    color: #81918d;
+    font-size: .72rem;
+    font-weight: 700;
+  }
+
+  .chat-page .message-line {
+    display: flex;
+    align-items: flex-end;
+    gap: .55rem;
+    margin: .38rem 0;
+  }
+
+  .chat-page .message-line.mine { justify-content: flex-end; }
+  .chat-page .message-line.theirs { justify-content: flex-start; }
+
+  .chat-page .message-avatar {
+    display: grid;
+    width: 29px;
+    height: 29px;
+    flex: 0 0 29px;
+    place-items: center;
+    border-radius: 10px;
+    background: #fff0bf;
+    color: #041b45;
+    font-size: .72rem;
+    font-weight: 800;
+  }
+
+  .chat-page .mine .message-avatar { display: none; }
+
+  .chat-page .message-bubble {
+    max-width: min(76%, 650px);
+    padding: .78rem .95rem .62rem;
+    border: 1px solid #eadcb9;
+    border-radius: 17px 17px 17px 5px;
+    background: #fff;
+    box-shadow: 0 3px 10px rgba(35, 70, 63, .035);
+    overflow-wrap: anywhere;
+  }
+
+  .chat-page .mine .message-bubble {
+    border-color: #cbe9de;
+    border-radius: 17px 17px 5px 17px;
+    background: #fff0bf;
+  }
+
+  .chat-page .message-author {
+    display: block;
+    margin-bottom: .28rem;
+    color: #08295f;
+    font-size: .72rem;
+    font-weight: 800;
+  }
+
+  .chat-page .message-content {
+    margin: 0;
+    color: #293d50;
+    font-size: .94rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+  }
+
+  .chat-page .message-content.message-deleted {
+    color: #7d8791;
+    font-style: italic;
+  }
+
+  .chat-page .message-time {
+    display: block;
+    margin-top: .4rem;
+    color: #899792;
+    text-align: right;
+    font-size: .68rem;
+    font-weight: 600;
+  }
+
+  .chat-page .message-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .65rem;
+    margin-top: .38rem;
+  }
+
+  .chat-page .message-footer .message-time { margin-top: 0; }
+  .chat-page .message-delete-form { margin: 0; }
+  .chat-page .message-delete-button {
+    padding: .12rem .2rem;
+    border: 0;
+    background: transparent;
+    color: #9a5148;
+    font: inherit;
+    font-size: .68rem;
+    font-weight: 750;
+    cursor: pointer;
+  }
+  .chat-page .message-delete-button:hover {
+    background: transparent;
+    color: #71362f;
+    text-decoration: underline;
+  }
+
+  .chat-page .empty-history {
+    display: grid;
+    min-height: 285px;
+    align-content: center;
+    justify-items: center;
+    padding: 2rem 1rem;
+    text-align: center;
+  }
+
+  .chat-page .empty-icon {
+    display: grid;
+    width: 62px;
+    height: 62px;
+    margin-bottom: .85rem;
+    place-items: center;
+    border: 1px solid #fff0bf;
+    border-radius: 21px;
+    background: #fff0bf;
+    color: var(--chat-teal);
+    font-size: 1.6rem;
+  }
+
+  .chat-page .empty-history h2 {
+    margin: 0 0 .4rem;
+    color: var(--chat-ink);
+    font-size: 1.12rem;
+  }
+
+  .chat-page .empty-history p {
+    max-width: 390px;
+    margin: .15rem 0;
+    color: var(--chat-muted);
+    font-size: .88rem;
+    line-height: 1.5;
+  }
+
+  .chat-page .composer-wrap {
+    padding: 1rem 1.15rem 1.15rem;
+    border-top: 1px solid var(--chat-line);
+    background: #fff;
+  }
+
+  .chat-page .composer-label {
+    display: block;
+    margin-bottom: .55rem;
+    color: #64766f;
+    font-size: .78rem;
+    font-weight: 800;
+  }
+
+  .chat-page .composer {
+    display: flex;
+    align-items: flex-end;
+    gap: .7rem;
+  }
+
+  .chat-page .composer textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 54px;
+    max-height: 160px;
+    padding: .85rem 1rem;
+    border: 1px solid #eadcb9;
+    border-radius: 14px;
+    outline: none;
+    background: #fff8e9;
+    color: var(--chat-ink);
+    font: inherit;
+    font-size: .92rem;
+    line-height: 1.45;
+    resize: vertical;
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+
+  .chat-page .composer textarea:focus {
+    border-color: #7ac8b3;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(7, 143, 134, .10);
+  }
+
+  .chat-page .composer-entry { flex: 1; min-width: 0; }
+  .chat-page .composer-tools {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    margin-top: .45rem;
+  }
+  .chat-page .emoji-control { position: relative; }
+  .chat-page .emoji-toggle {
+    display: inline-grid;
+    width: 38px;
+    height: 36px;
+    min-height: 36px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid #eadcb9;
+    border-radius: 10px;
+    background: #fff8e9;
+    color: #08295f;
+    font-size: 1.2rem;
+    box-shadow: none;
+  }
+  .chat-page .emoji-toggle:hover { transform: none; background: #fff0bf; }
+  .chat-page .emoji-hint { color: #899792; font-size: .72rem; }
+  .chat-page .emoji-picker {
+    position: absolute;
+    z-index: 5;
+    bottom: calc(100% + .5rem);
+    left: 0;
+    display: grid;
+    width: min(310px, calc(100vw - 48px));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: .28rem;
+    padding: .55rem;
+    border: 1px solid #eadcb9;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 12px 30px rgba(36, 69, 68, .15);
+  }
+  .chat-page .emoji-picker[hidden] { display: none !important; }
+  .chat-page .emoji-option {
+    display: grid;
+    min-width: 0;
+    min-height: 34px;
+    place-items: center;
+    padding: .2rem;
+    border: 0;
+    border-radius: 8px;
+    background: #fff8e9;
+    color: #17243b;
+    font-size: 1.15rem;
+    line-height: 1;
+    box-shadow: none;
+  }
+  .chat-page .emoji-option:hover { transform: none; background: #fff0bf; }
+
+  .chat-page .composer button {
+    display: inline-flex;
+    min-height: 48px;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    padding: .75rem 1.15rem;
+    border: 0;
+    border-radius: 13px;
+    background: #08295f;
+    color: #fff;
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 5px 13px rgba(7, 143, 134, .18);
+    transition: transform .18s ease, background .18s ease;
+  }
+
+  .chat-page .composer button:hover {
+    transform: translateY(-1px);
+    background: #041b45;
+  }
+
+  /* Keep the emoji controls compact instead of inheriting the large Send style. */
+  .chat-page .composer .emoji-toggle {
+    display: inline-grid;
+    width: 38px;
+    height: 36px;
+    min-height: 36px;
+    flex: 0 0 38px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid #eadcb9;
+    border-radius: 10px;
+    background: #fff8e9;
+    color: #08295f;
+    font-size: 1.2rem;
+    box-shadow: none;
+  }
+  .chat-page .composer .emoji-toggle:hover {
+    transform: none;
+    border-color: #eadcb9;
+    background: #fff0bf;
+  }
+  .chat-page .composer .emoji-option {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    min-height: 34px;
+    flex: initial;
+    place-items: center;
+    padding: .2rem;
+    border: 0;
+    border-radius: 8px;
+    background: #fff8e9;
+    color: #17243b;
+    font-size: 1.15rem;
+    line-height: 1;
+    box-shadow: none;
+  }
+  .chat-page .composer .emoji-option:hover {
+    transform: none;
+    background: #fff0bf;
+  }
+
+  .chat-page .notice {
+    display: flex;
+    align-items: flex-start;
+    gap: .7rem;
+    margin: 1rem 1.15rem 1.15rem;
+    padding: .9rem 1rem;
+    border: 1px solid #eadcb9;
+    border-radius: 13px;
+    background: #f7faf8;
+    color: #52675f;
+    font-size: .86rem;
+    line-height: 1.5;
+  }
+
+  .chat-page .notice-mark {
+    display: grid;
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    place-items: center;
+    border-radius: 9px;
+    background: #e6f1ec;
+    color: #041b45;
+    font-weight: 800;
+  }
+
+  @media (max-width: 640px) {
+    .chat-page { margin-top: .75rem; }
+    .chat-page .chat-header { align-items: flex-start; flex-direction: column; padding: 1rem; }
+    .chat-page .chat-actions { width: 100%; justify-content: flex-start; }
+    .chat-page .chat-link { flex: 1; }
+    .chat-page .chat-history { min-height: 300px; max-height: 56vh; padding: .9rem .7rem; }
+    .chat-page .message-bubble { max-width: 86%; }
+    .chat-page .composer-wrap { padding: .85rem; }
+    .chat-page .composer { align-items: stretch; flex-direction: column; }
+    .chat-page .composer > button[type="submit"] { align-self: flex-end; }
+    .chat-page .notice { margin: .85rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chat-page *, .chat-page *::before, .chat-page *::after { transition: none !important; }
   }
 </style>
 
-<div class="conversation-page">
-  <header class="chat-header">
-    <div>
-      <h1>{{ partner.full_name }}</h1>
-      <span class="muted">{{ partner.username }} · Conversation</span>
-    </div>
-    <div class="chat-actions">
-      <a class="action-link" href="{{ url_for('messages.inbox') }}">Back to Inbox</a>
-      <a class="action-link" href="{{ url_for('messages.list_session_notes') }}">My Notes</a>
-    </div>
-  </header>
+<div class="chat-page">
+  <div class="chat-topline">
+    <span>PolyGlot Connect · Messages</span>
+    <a href="{{ url_for('messages.inbox') }}">← Back to inbox</a>
+  </div>
 
-  <section class="chat-history" aria-label="Conversation history">
-    {% if messages %}
-      {% for message in messages %}
-        {% set is_mine = (message.sender_id == current_user.user_id) %}
-        <div class="message-line {{ 'mine' if is_mine else 'theirs' }}" data-message-id="{{ message.message_id }}">
-          <article class="message-bubble">
-            <span class="message-author">{{ 'You' if is_mine else message.sender_name }}</span>
-            <p class="message-content">{{ message.content }}</p>
-            <time class="message-time" datetime="{{ message.sent_at.isoformat() if message.sent_at else '' }}">
-              {{ message.sent_at_local.strftime('%d %b %Y, %H:%M') if message.sent_at_local else '' }}
-            </time>
-          </article>
+  <section class="chat-card" aria-label="Conversation with {{ partner.full_name }}">
+    <header class="chat-header">
+      <div class="partner-identity">
+        <div class="partner-avatar" aria-hidden="true">{{ (partner.full_name or 'U')[:1]|upper }}</div>
+        <div class="partner-meta">
+          <h1>{{ partner.full_name }}</h1>
+          <p>@{{ partner.username }} · Language exchange conversation</p>
         </div>
-      {% endfor %}
+      </div>
+      <nav class="chat-actions" aria-label="Conversation actions">
+        <a class="chat-link" href="{{ url_for('messages.inbox') }}">Back to Inbox</a>
+        <a class="chat-link" href="{{ url_for('messages.list_session_notes') }}">My Session Notes</a>
+        {% if partner.is_active %}
+          <a class="chat-link chat-link-report"
+             href="{{ url_for('reviews.submit_report', reported_id=partner.user_id) }}"
+             aria-label="Report {{ partner.full_name }}">Report user</a>
+        {% endif %}
+      </nav>
+    </header>
+
+    <section class="chat-history" aria-label="Conversation history">
+      {% if messages %}
+        <p class="history-caption">Your conversation</p>
+        {% for message in messages %}
+          {% set is_mine = (message.sender_id == current_user.user_id) %}
+          <div class="message-line {{ 'mine' if is_mine else 'theirs' }}" data-message-id="{{ message.message_id }}">
+            {% if not is_mine %}
+              <div class="message-avatar" aria-hidden="true">{{ (message.sender_name or 'U')[:1]|upper }}</div>
+            {% endif %}
+            <article class="message-bubble">
+              {% if not message.is_deleted %}
+                <span class="message-author">{{ 'You' if is_mine else message.sender_name }}</span>
+                <p class="message-content">{{ message.content }}</p>
+              {% else %}
+                <p class="message-content message-deleted">This message was deleted by the user.</p>
+              {% endif %}
+              <div class="message-footer">
+                <time class="message-time" datetime="{{ message.sent_at.isoformat() if message.sent_at else '' }}">
+                  {{ message.sent_at_local.strftime('%d %b %Y, %H:%M') if message.sent_at_local else '' }}
+                </time>
+                {% if is_mine and not message.is_deleted %}
+                  <form class="message-delete-form" method="post"
+                        action="{{ url_for('messages.delete_message', partner_id=partner.user_id, message_id=message.message_id) }}"
+                        onsubmit="return confirm('Delete this message for both participants? It will be replaced with a deleted-message notice.');">
+                    <button class="message-delete-button" type="submit">Delete</button>
+                  </form>
+                {% endif %}
+              </div>
+            </article>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-history">
+          <div class="empty-icon" aria-hidden="true">✉</div>
+          <h2>No messages yet</h2>
+          <p>Your conversation with {{ partner.full_name }} will appear here once you exchange your first message.</p>
+          {% if can_send %}
+            <p>You can start the conversation below.</p>
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+
+    {% if can_send %}
+      <div class="composer-wrap">
+        <form class="composer" method="post" action="{{ url_for('messages.send_message', partner_id=partner.user_id) }}">
+          <div class="composer-entry">
+            <label for="message-content" class="composer-label">Write a message</label>
+            <textarea id="message-content" name="content" required maxlength="5000" placeholder="Write your message..." rows="2"></textarea>
+            <div class="composer-tools">
+              <div class="emoji-control">
+                <button class="emoji-toggle" id="emoji-toggle" type="button"
+                        aria-label="Open emoji picker" aria-expanded="false"
+                        aria-controls="emoji-picker" title="Add an emoji">😊</button>
+                <div class="emoji-picker" id="emoji-picker" role="group"
+                     aria-label="Choose an emoji" hidden>
+                  {% for emoji in ['😀','😃','😄','😁','😂','🥹','😉','😊','😍','🥰','😎','🤔','😅','😭','🙏','👍','👎','👋','👏','🤝','💪','❤️','🧡','💛','💚','💙','💜','💯','🎉','🎊','🔥','✨','🌸','🐝','☕'] %}
+                    <button type="button" class="emoji-option" data-emoji="{{ emoji }}" aria-label="Insert {{ emoji }}">{{ emoji }}</button>
+                  {% endfor %}
+                </div>
+              </div>
+              <span class="emoji-hint">Add a little expression to your message</span>
+            </div>
+          </div>
+          <button type="submit">Send <span aria-hidden="true">➤</span></button>
+        </form>
+      </div>
     {% else %}
-      <div class="empty-history">
-        <p>No messages in this conversation yet.</p>
-        <p>You can send the first message below when messaging is enabled.</p>
+      <div class="notice" role="status">
+        <span class="notice-mark" aria-hidden="true">i</span>
+        <span>
+          {% if not partner.is_active %}
+            This account is inactive. New messages cannot be sent.
+          {% else %}
+            You can view this conversation, but sending new messages requires an Accepted or Completed session with this partner.
+          {% endif %}
+        </span>
       </div>
     {% endif %}
   </section>
-
-  {% if can_send %}
-    <form class="composer" method="post" action="{{ url_for('messages.send_message', partner_id=partner.user_id) }}">
-      <label for="message-content" class="muted" style="position:absolute;left:-9999px;">Write a message</label>
-      <textarea id="message-content" name="content" required maxlength="5000" placeholder="Write your message..." rows="2"></textarea>
-      <button type="submit">Send</button>
-    </form>
-  {% else %}
-    <div class="notice">
-      {% if not partner.is_active %}
-        This account is inactive. New messages cannot be sent.
-      {% else %}
-        You can view this conversation, but sending new messages requires an Accepted or Completed session with this partner.
-      {% endif %}
-    </div>
-  {% endif %}
 </div>
+
+<script>
+(() => {
+  const textarea = document.getElementById('message-content');
+  const toggle = document.getElementById('emoji-toggle');
+  const picker = document.getElementById('emoji-picker');
+  if (!textarea || !toggle || !picker) return;
+
+  const closePicker = () => {
+    picker.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+  };
+
+  toggle.addEventListener('click', () => {
+    const willOpen = picker.hidden;
+    picker.hidden = !willOpen;
+    toggle.setAttribute('aria-expanded', String(willOpen));
+  });
+
+  picker.addEventListener('click', (event) => {
+    const option = event.target.closest('[data-emoji]');
+    if (!option) return;
+
+    const emoji = option.dataset.emoji || '';
+    const start = textarea.selectionStart ?? textarea.value.length;
+    const end = textarea.selectionEnd ?? textarea.value.length;
+    const before = textarea.value.slice(0, start);
+    const after = textarea.value.slice(end);
+    textarea.value = before + emoji + after;
+
+    const caret = start + emoji.length;
+    textarea.focus();
+    textarea.setSelectionRange(caret, caret);
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!picker.hidden && !picker.contains(event.target) && !toggle.contains(event.target)) {
+      closePicker();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !picker.hidden) closePicker();
+  });
+})();
+</script>
 {% endblock %}

@@ -1,0 +1,398 @@
+{% extends "base.html" %}
+{% block title %}Arrange a Session - PolyGlot Connect{% endblock %}
+{% block content %}
+<style>
+  .arrange-page {
+    --arr-ink: #17243b;
+    --arr-muted: #786d5f;
+    --arr-navy: #08295f;
+    --arr-navy-dark: #041b45;
+    --arr-gold: #f5c542;
+    --arr-line: #eadcb9;
+    max-width: 1160px;
+    margin: 0 auto;
+    color: var(--arr-ink);
+  }
+  .arrange-page * { box-sizing: border-box; }
+  .arrange-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: clamp(23px, 4vw, 38px);
+    border: 1px solid var(--arr-line);
+    border-radius: 24px;
+    background: linear-gradient(115deg, #fff8e9 0%, #fffdf7 70%, #fff0bf 100%);
+  }
+  .arrange-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 11px;
+    color: #8a6815;
+    font-size: .75rem;
+    font-weight: 850;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+  .arrange-hero h1 {
+    margin: 0;
+    color: var(--arr-ink);
+    font-size: clamp(1.9rem, 4vw, 2.8rem);
+    line-height: 1.08;
+    letter-spacing: -.045em;
+  }
+  .arrange-hero p { max-width: 690px; margin: 12px 0 0; color: var(--arr-muted); line-height: 1.6; }
+  .arrange-hero-mark {
+    display: grid;
+    flex: 0 0 112px;
+    width: 112px;
+    height: 112px;
+    place-items: center;
+    border: 1px solid #efd98c;
+    border-radius: 25px;
+    background: rgba(255,255,255,.78);
+    overflow: hidden;
+  }
+  .arrange-hero-mark img { display: block; width: 100%; height: 100%; object-fit: contain; padding: 7px; }
+  .arrange-hero-links { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 17px; }
+  .arrange-hero-links a { color: var(--arr-navy); font-size: .86rem; font-weight: 800; text-decoration: none; }
+  .arrange-hero-links a:hover { text-decoration: underline; }
+  .arrange-layout {
+    display: grid;
+    grid-template-columns: minmax(300px, .92fr) minmax(0, 1.08fr);
+    gap: 19px;
+    align-items: start;
+    margin-top: 22px;
+  }
+  .arrange-panel {
+    min-width: 0;
+    border: 1px solid #e6e8e1;
+    border-radius: 19px;
+    background: #fff;
+    box-shadow: 0 9px 26px rgba(45,34,13,.045);
+    overflow: hidden;
+  }
+  .arrange-panel-head { padding: 21px 22px 0; }
+  .arrange-panel-head h2 { margin: 0; color: var(--arr-ink); font-size: 1.2rem; letter-spacing: -.025em; }
+  .arrange-panel-head p { margin: 7px 0 0; color: var(--arr-muted); font-size: .87rem; line-height: 1.5; }
+  .arrange-form { padding: 19px 22px 22px; }
+  .arrange-field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; min-width: 0; }
+  .arrange-field label { color: #655b4f; font-size: .82rem; font-weight: 750; }
+  .arrange-field input, .arrange-field select {
+    width: 100%;
+    min-height: 43px;
+    padding: 9px 11px;
+    border: 1px solid #e2d8bf;
+    border-radius: 10px;
+    color: var(--arr-ink);
+    background: #fff;
+    font: inherit;
+    font-size: .88rem;
+  }
+  .arrange-field input:focus, .arrange-field select:focus { outline: 3px solid rgba(245,197,66,.25); border-color: #d5aa34; }
+  .arrange-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .arrange-submit {
+    display: inline-flex;
+    width: 100%;
+    min-height: 47px;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border: 0;
+    border-radius: 11px;
+    background: var(--arr-navy);
+    color: #fff;
+    font: inherit;
+    font-weight: 850;
+    cursor: pointer;
+    transition: background .15s ease, transform .15s ease;
+  }
+  .arrange-submit:hover { background: var(--arr-navy-dark); transform: translateY(-1px); }
+  .arrange-submit:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  .arrange-form-note { margin: 11px 0 0; color: var(--arr-muted); font-size: .77rem; line-height: 1.5; }
+  .arrange-suggestion-list { display: grid; gap: 10px; padding: 16px 18px 19px; }
+  .arrange-person {
+    display: grid;
+    grid-template-columns: 42px minmax(0,1fr) auto;
+    gap: 11px;
+    align-items: center;
+    padding: 12px;
+    border: 1px solid #e8e9e1;
+    border-radius: 14px;
+    background: #fff;
+  }
+  .arrange-person.is-selected { border-color: #d8b74c; background: #fffaf0; box-shadow: 0 0 0 2px rgba(245,197,66,.13); }
+  .arrange-avatar {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 13px;
+    background: #fff0bf;
+    color: var(--arr-navy);
+    font-weight: 900;
+  }
+  .arrange-person-copy { min-width: 0; }
+  .arrange-person-copy strong { display: block; color: var(--arr-ink); font-size: .9rem; }
+  .arrange-person-copy strong a { color: inherit; text-decoration: none; text-decoration-color: #d5aa34; text-underline-offset: 3px; }
+  .arrange-person-copy strong a:hover { color: var(--arr-navy); text-decoration: underline; }
+  .arrange-person-copy strong a:focus-visible { outline: 3px solid rgba(245,197,66,.35); outline-offset: 3px; border-radius: 3px; }
+  .arrange-person-copy span { display: block; margin-top: 2px; color: var(--arr-muted); font-size: .77rem; overflow-wrap: anywhere; }
+  .arrange-person-copy small { display: block; margin-top: 6px; color: #58697a; font-size: .74rem; line-height: 1.4; }
+  .arrange-choice {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 35px;
+    padding: 7px 10px;
+    border: 1px solid #e2c65f;
+    border-radius: 9px;
+    background: #fff0bf;
+    color: var(--arr-navy-dark);
+    font-size: .74rem;
+    font-weight: 850;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .arrange-choice:hover { background: #f5d96f; }
+  .arrange-choice:focus-visible { outline: 3px solid rgba(245,197,66,.35); outline-offset: 3px; }
+  .arrange-selected-label { color: #805d08; font-size: .73rem; font-weight: 900; white-space: nowrap; }
+  .arrange-empty {
+    margin: 16px 18px 19px;
+    padding: 20px;
+    border: 1px dashed #e4d6ad;
+    border-radius: 14px;
+    background: #fffcf3;
+    color: var(--arr-muted);
+    font-size: .86rem;
+    line-height: 1.55;
+  }
+  .arrange-empty strong { display: block; margin-bottom: 4px; color: var(--arr-ink); }
+  .arrange-empty a { color: var(--arr-navy); font-weight: 800; text-decoration: none; }
+  .arrange-empty a:hover { text-decoration: underline; }
+  @media (max-width: 800px) {
+    .arrange-layout { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 540px) {
+    .arrange-hero { align-items: flex-start; padding: 22px 19px; }
+    .arrange-hero-mark { flex-basis: 68px; width: 68px; height: 68px; border-radius: 18px; }
+    .arrange-two-col { grid-template-columns: 1fr; gap: 0; }
+    .arrange-panel-head { padding: 18px 17px 0; }
+    .arrange-form { padding: 17px; }
+    .arrange-suggestion-list { padding: 14px; }
+    .arrange-person { grid-template-columns: 38px minmax(0,1fr); }
+    .arrange-avatar { width: 38px; height: 38px; }
+    .arrange-choice, .arrange-selected-label { grid-column: 2; justify-self: start; }
+  }
+</style>
+
+<div class="arrange-page">
+  <header class="arrange-hero">
+    <div>
+      <div class="arrange-eyebrow">FR-05 · Arrange a session</div>
+      <h1>Turn a language match into a conversation.</h1>
+      <p>{% if single_partner_mode %}Set the meeting details for {{ suggested_users[0].full_name if suggested_users else 'your selected partner' }} and send a session request.{% else %}Choose one of the people from your current Discover search, set the meeting details, and send a session request.{% endif %}</p>
+      <div class="arrange-hero-links">
+        {% if single_partner_mode and selected_partner_id %}
+          <a href="{{ url_for('matching.partner_detail', user_id=user.user_id, partner_id=selected_partner_id) }}">← Back to partner</a>
+        {% else %}
+          <a href="{{ url_for('languages.search_users', native=native, learning=learning) }}">← Back to Discover</a>
+        {% endif %}
+        <a href="{{ url_for('sessions.user_sessions', user_id=user.user_id) }}">View my sessions →</a>
+      </div>
+    </div>
+    <div class="arrange-hero-mark" aria-hidden="true"><img src="{{ url_for('static', filename='images/bee-mascot.webp') }}" alt=""></div>
+  </header>
+
+  <div class="arrange-layout">
+    <section class="arrange-panel" aria-labelledby="arrange-form-title">
+      <div class="arrange-panel-head">
+        <h2 id="arrange-form-title">Request a new session</h2>
+        <p>Choose a suggested partner, meeting format and time that works for both of you.</p>
+      </div>
+      <form class="arrange-form" method="post" action="{{ url_for('sessions.create_session', user_id=user.user_id) }}">
+        {% for language_id in native %}
+          <input type="hidden" name="native" value="{{ language_id }}">
+        {% endfor %}
+        {% for language_id in learning %}
+          <input type="hidden" name="learning" value="{{ language_id }}">
+        {% endfor %}
+        {% if single_partner_mode %}
+          <input type="hidden" name="single_partner_mode" value="1">
+          <input type="hidden" name="single_partner_id" value="{{ selected_partner_id }}">
+        {% endif %}
+
+        <div class="arrange-field">
+          <label for="arrange-partner">{{ 'Selected partner' if single_partner_mode else 'Partner' }}</label>
+          <select id="arrange-partner" name="receiver_id" required {% if not suggested_users %}disabled{% endif %}>
+            {% if not single_partner_mode %}<option value="">Choose a suggested partner</option>{% endif %}
+            {% for p in suggested_users %}
+              <option value="{{ p.user_id }}" {% if p.user_id == selected_partner_id %}selected{% endif %}>
+                {{ p.full_name }} (@{{ p.username }})
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="arrange-field">
+          <label for="arrange-format">Meeting format</label>
+          <select id="arrange-format" name="meeting_format">
+            {% for f in formats %}
+              <option value="{{ f }}">{{ f }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="arrange-field">
+          <label for="arrange-timezone">Session time zone</label>
+          <select id="arrange-timezone" name="timezone">
+            {% for tz in timezones %}
+              <option value="{{ tz }}" {% if tz == user.timezone %}selected{% endif %}>{{ tz }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="arrange-two-col">
+          <div class="arrange-field" data-datetime-pair>
+            <label for="arrange-start-date">Start date</label>
+            <input id="arrange-start-date" type="date" data-date-part required>
+            <label for="arrange-start-time">Start time (24-hour)</label>
+            <input id="arrange-start-time" type="text" data-time-part
+                   autocomplete="off" spellcheck="false"
+                   pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5"
+                   placeholder="19:30" title="Enter time in 24-hour format, for example 19:30" required>
+            <input type="hidden" name="scheduled_start" data-datetime-value>
+          </div>
+          <div class="arrange-field" data-datetime-pair>
+            <label for="arrange-end-date">End date</label>
+            <input id="arrange-end-date" type="date" data-date-part required>
+            <label for="arrange-end-time">End time (24-hour)</label>
+            <input id="arrange-end-time" type="text" data-time-part
+                   autocomplete="off" spellcheck="false"
+                   pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5"
+                   placeholder="20:30" title="Enter time in 24-hour format, for example 20:30" required>
+            <input type="hidden" name="scheduled_end" data-datetime-value>
+          </div>
+        </div>
+
+        <button class="arrange-submit" type="submit" {% if not suggested_users %}disabled{% endif %}>
+          Send session request <span aria-hidden="true">→</span>
+        </button>
+        <p class="arrange-form-note">Enter times in 24-hour format (HH:MM). Times are interpreted in the session time zone selected above. {% if single_partner_mode %}Only the selected person is available in this request. {% else %}Only people from this search are selectable. {% endif %}You cannot request a session with yourself.</p>
+      </form>
+    </section>
+
+    <section class="arrange-panel" aria-labelledby="arrange-suggestions-title">
+      <div class="arrange-panel-head">
+        <h2 id="arrange-suggestions-title">{{ 'Selected language partner' if single_partner_mode else 'Suggested language partners' }}</h2>
+        <p>{% if single_partner_mode %}This request is prepared for one person from their partner page.{% else %}{{ suggested_users|length }} matching user{% if suggested_users|length != 1 %}s{% endif %} from your Discover search.{% endif %}</p>
+      </div>
+
+      {% if suggested_users %}
+        <div class="arrange-suggestion-list">
+          {% for p in suggested_users %}
+            <article class="arrange-person {% if p.user_id == selected_partner_id %}is-selected{% endif %}" data-partner-card data-partner-id="{{ p.user_id }}">
+              <div class="arrange-avatar" aria-hidden="true">{{ (p.full_name or p.username or 'U')[:1]|upper }}</div>
+              <div class="arrange-person-copy">
+                <strong><a href="{{ url_for('reviews.user_reviews', user_id=p.user_id) }}" aria-label="View reviews for {{ p.full_name }}">{{ p.full_name }}</a></strong>
+                <span>@{{ p.username }} · User #{{ p.user_id }}</span>
+                <small>{{ p.user_languages }}</small>
+              </div>
+              {% if p.user_id == selected_partner_id %}
+                <span class="arrange-selected-label" data-selection-label>Selected</span>
+              {% else %}
+                <button class="arrange-choice" type="button" data-select-partner data-partner-id="{{ p.user_id }}">Choose partner</button>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="arrange-empty">
+          <strong>No suggested partners to choose from yet.</strong>
+          Run a language search in Discover first. The people shown here will be exactly the matches from that search.
+          <p><a href="{{ url_for('languages.search_users', native=native, learning=learning) }}">Return to Discover →</a></p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+
+<script>
+(() => {
+  document.querySelectorAll('form .arrange-field[data-datetime-pair]').forEach((pair) => {
+    const form = pair.closest('form');
+    if (!form || form.dataset.datetime24Ready) return;
+    form.dataset.datetime24Ready = 'true';
+
+    form.addEventListener('submit', (event) => {
+      let valid = true;
+      form.querySelectorAll('[data-datetime-pair]').forEach((item) => {
+        const dateInput = item.querySelector('[data-date-part]');
+        const timeInput = item.querySelector('[data-time-part]');
+        const hiddenInput = item.querySelector('[data-datetime-value]');
+        const timeIsValid = /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(timeInput.value);
+
+        timeInput.setCustomValidity(timeIsValid ? '' : 'Enter a valid 24-hour time, for example 19:30.');
+        if (!dateInput.value || !timeIsValid) {
+          valid = false;
+          return;
+        }
+        hiddenInput.value = `${dateInput.value}T${timeInput.value}`;
+      });
+
+      if (!valid) {
+        event.preventDefault();
+        form.reportValidity();
+      }
+    });
+  });
+})();
+</script>
+
+<script>
+(() => {
+  const partnerSelect = document.getElementById('arrange-partner');
+  const cards = Array.from(document.querySelectorAll('[data-partner-card]'));
+  if (!partnerSelect || !cards.length) return;
+
+  function syncPartnerSelection(partnerId) {
+    partnerSelect.value = partnerId || '';
+    cards.forEach((card) => {
+      const selected = card.dataset.partnerId === String(partnerId || '');
+      card.classList.toggle('is-selected', selected);
+
+      const oldControl = card.querySelector('[data-select-partner], [data-selection-label]');
+      if (oldControl) oldControl.remove();
+
+      const control = selected
+        ? Object.assign(document.createElement('span'), {
+            className: 'arrange-selected-label',
+            textContent: 'Selected'
+          })
+        : Object.assign(document.createElement('button'), {
+            className: 'arrange-choice',
+            type: 'button',
+            textContent: 'Choose partner'
+          });
+      if (!selected) {
+        control.dataset.selectPartner = '';
+        control.dataset.partnerId = card.dataset.partnerId;
+      } else {
+        control.dataset.selectionLabel = '';
+      }
+      card.appendChild(control);
+    });
+  }
+
+  partnerSelect.addEventListener('change', () => syncPartnerSelection(partnerSelect.value));
+  cards.forEach((card) => {
+    card.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-select-partner]');
+      if (button) syncPartnerSelection(button.dataset.partnerId);
+    });
+  });
+})();
+</script>
+{% endblock %}

@@ -4,11 +4,19 @@ CREATE TABLE Messages (
                 REFERENCES Users(user_id) ON DELETE RESTRICT,
     receiver_id INTEGER NOT NULL
                 REFERENCES Users(user_id) ON DELETE RESTRICT,
-    content     TEXT NOT NULL
-                CHECK (length(trim(content)) > 0),
+    content     TEXT,
+    deleted_at  TIMESTAMPTZ,
     sent_at     TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_messages_different_users
-        CHECK (sender_id <> receiver_id)
+        CHECK (sender_id <> receiver_id),
+    CONSTRAINT chk_messages_content_deletion_state
+        CHECK (
+            (deleted_at IS NULL
+             AND content IS NOT NULL
+             AND length(trim(content)) > 0)
+            OR
+            (deleted_at IS NOT NULL AND content IS NULL)
+        )
 );
 
 CREATE INDEX idx_messages_sender_receiver_sent
@@ -16,6 +24,20 @@ CREATE INDEX idx_messages_sender_receiver_sent
 
 CREATE INDEX idx_messages_receiver_sender_sent
     ON Messages (receiver_id, sender_id, sent_at, message_id);
+
+CREATE TABLE Conversation_Archives (
+    user_id     INTEGER NOT NULL
+                REFERENCES Users(user_id) ON DELETE CASCADE,
+    partner_id  INTEGER NOT NULL
+                REFERENCES Users(user_id) ON DELETE CASCADE,
+    archived_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_conversation_archives PRIMARY KEY (user_id, partner_id),
+    CONSTRAINT chk_conversation_archive_different_users
+        CHECK (user_id <> partner_id)
+);
+
+CREATE INDEX idx_conversation_archives_user_archived
+    ON Conversation_Archives (user_id, archived_at DESC);
 
 CREATE TABLE Session_Notes (
     note_id     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

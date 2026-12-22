@@ -1,37 +1,366 @@
 {% extends "base.html" %}
-{% block title %}{{ partner.full_name }}{% endblock %}
+{% block title %}{{ partner.full_name }} · Partner details - PolyGlot Connect{% endblock %}
 {% block content %}
-<h1>{{ partner.full_name }} ({{ partner.username }})</h1>
-<p class="muted">Time zone: {{ partner.timezone }}.
-  <a href="{{ url_for('matching.partner_discovery', user_id=user.user_id) }}">Back to recommendations</a></p>
-<p>{{ partner.bio or '' }}</p>
+<style>
+  .partner-detail-page {
+    --pd-ink: #17243b;
+    --pd-muted: #786d5f;
+    --pd-teal: #08295f;
+    --pd-teal-dark: #041b45;
+    --pd-mint: #fff0bf;
+    --pd-line: #eadcb9;
+    --pd-card: #ffffff;
+    max-width: 1100px;
+    margin: 0 auto;
+    color: var(--pd-ink);
+  }
+  .partner-detail-page * { box-sizing: border-box; }
+  .partner-detail-page .pd-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--pd-teal-dark); font-size: .75rem; font-weight: 800;
+    letter-spacing: .11em; text-transform: uppercase;
+  }
+  .partner-detail-page .pd-topline {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; flex-wrap: wrap; margin: 8px 0 18px;
+  }
+  .partner-detail-page .pd-back {
+    color: var(--pd-teal-dark); text-decoration: none; font-weight: 700;
+  }
+  .partner-detail-page .pd-back:hover { text-decoration: underline; }
+  .partner-detail-page .pd-hero {
+    position: relative; overflow: hidden;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    gap: 24px; align-items: center;
+    padding: clamp(22px, 4vw, 38px);
+    border: 1px solid #fff0bf; border-radius: 26px;
+    background: linear-gradient(120deg, #effaf5 0%, #fff8e9 58%, #fff8ef 100%);
+    box-shadow: 0 14px 36px rgba(30, 67, 67, .07);
+  }
+  .partner-detail-page .pd-identity { display: flex; align-items: center; gap: 18px; min-width: 0; }
+  .partner-detail-page .pd-avatar {
+    flex: 0 0 76px; width: 76px; height: 76px; border-radius: 23px;
+    display: grid; place-items: center; color: #fff; font-size: 2rem; font-weight: 800;
+    background: linear-gradient(145deg, #08295f, #041b45);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 9px 20px rgba(8,123,118,.18);
+  }
+  .partner-detail-page .pd-name { margin: 0; font-size: clamp(1.65rem, 3vw, 2.35rem); line-height: 1.12; letter-spacing: -.035em; }
+  .partner-detail-page .pd-handle { color: var(--pd-muted); margin-top: 5px; font-size: .95rem; }
+  .partner-detail-page .pd-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .partner-detail-page .pd-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
+    border-radius: 999px; background: rgba(255,255,255,.78); border: 1px solid #eadcb9;
+    color: #526575; font-size: .78rem; font-weight: 700;
+  }
+  .partner-detail-page .pd-hero-note {
+    max-width: 210px; color: #627a78; font-size: .88rem; line-height: 1.55;
+    text-align: right; position: relative; z-index: 1;
+  }
+  .partner-detail-page .pd-bio {
+    margin: 20px 0 0; padding: 17px 19px; border: 1px solid var(--pd-line);
+    border-radius: 16px; background: var(--pd-card); color: #506274; line-height: 1.65;
+  }
+  .partner-detail-page .pd-bio-label { display: block; color: var(--pd-ink); font-size: .76rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 5px; }
+  .partner-detail-page .pd-match {
+    margin-top: 20px; padding: 21px; border: 1px solid #d8ebe4; border-radius: 20px;
+    background: #fff8e9; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 18px; align-items: center;
+  }
+  .partner-detail-page .pd-match h2 { margin: 0; font-size: 1rem; }
+  .partner-detail-page .pd-scoreline { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .partner-detail-page .pd-score { color: var(--pd-teal-dark); font-size: 1.9rem; font-weight: 850; letter-spacing: -.04em; }
+  .partner-detail-page .pd-status { color: #5e7080; font-size: .9rem; }
+  .partner-detail-page .pd-actions { display: flex; gap: 9px; flex-wrap: wrap; justify-content: flex-end; }
+  .partner-detail-page .pd-button {
+    border: 0; border-radius: 11px; padding: 10px 15px; font: inherit; font-size: .88rem;
+    font-weight: 750; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .partner-detail-page .pd-button:hover { transform: translateY(-1px); box-shadow: 0 5px 13px rgba(25,55,65,.12); }
+  .partner-detail-page .pd-button-save { background: var(--pd-teal); color: #fff; }
+  .partner-detail-page .pd-button-dismiss { color: #9b4a43; background: #fff0ed; border: 1px solid #f3d9d3; }
+  .partner-detail-page .pd-button-arrange { display: inline-flex; margin-top: 15px; background: var(--pd-teal); color: #fff; text-decoration: none; }
+  .partner-detail-page .pd-button-arrange:hover { background: var(--pd-teal-dark); }
+  .partner-detail-page .pd-report-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    flex-wrap: wrap; margin-top: 14px; padding: 13px 16px;
+    border: 1px solid #edf0ed; border-radius: 14px; background: #fff;
+  }
+  .partner-detail-page .pd-report-row p { margin: 0; color: var(--pd-muted); font-size: .82rem; }
+  .partner-detail-page .pd-report-link {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 36px;
+    padding: 8px 12px; border: 1px solid #f1d9d5; border-radius: 10px;
+    color: #9b4a43; background: #fff8f6; font-size: .78rem; font-weight: 800; text-decoration: none;
+  }
+  .partner-detail-page .pd-report-link:hover { background: #fff0ed; border-color: #e9bdb6; }
+  .partner-detail-page .pd-sections { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 18px; margin-top: 22px; }
+  .partner-detail-page .pd-panel {
+    padding: 22px; border: 1px solid var(--pd-line); border-radius: 20px;
+    background: #fff; box-shadow: 0 8px 23px rgba(30, 67, 67, .045); min-width: 0;
+  }
+  .partner-detail-page .pd-panel-head { margin-bottom: 16px; }
+  .partner-detail-page .pd-panel h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
+  .partner-detail-page .pd-panel-sub { margin: 5px 0 0; color: var(--pd-muted); font-size: .84rem; line-height: 1.45; }
+  .partner-detail-page .pd-language-list { display: grid; gap: 10px; }
+  .partner-detail-page .pd-language {
+    display: flex; align-items: center; gap: 12px; padding: 12px;
+    border-radius: 14px; background: #f7faf9; border: 1px solid #edf2f0;
+  }
+  .partner-detail-page .pd-language-icon {
+    width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center;
+    border-radius: 12px; background: #fff0bf; color: var(--pd-teal-dark); font-weight: 850;
+  }
+  .partner-detail-page .pd-language-name { font-weight: 750; }
+  .partner-detail-page .pd-language-type { color: var(--pd-muted); font-size: .78rem; margin-top: 2px; }
+  .partner-detail-page .pd-level { margin-left: auto; padding: 6px 9px; border-radius: 9px; background: #fff; border: 1px solid #eadcb9; color: #655b4f; font-size: .78rem; font-weight: 800; white-space: nowrap; }
+  .partner-detail-page .pd-time-list { display: grid; gap: 10px; }
+  .partner-detail-page .pd-time {
+    padding: 13px 14px; border: 1px solid #e8efec; border-radius: 14px;
+    background: #fbfdfc;
+  }
+  .partner-detail-page .pd-time-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+  .partner-detail-page .pd-time-label { color: var(--pd-muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; font-weight: 800; }
+  .partner-detail-page .pd-time-value { color: var(--pd-ink); font-size: .92rem; font-weight: 750; margin-top: 4px; }
+  .partner-detail-page .pd-time-minutes { padding: 7px 9px; border-radius: 9px; background: #fff0bf; color: var(--pd-teal-dark); font-size: .78rem; font-weight: 850; white-space: nowrap; }
+  .partner-detail-page .pd-time-partner { border-top: 1px dashed #eadcb9; margin-top: 10px; padding-top: 10px; }
+  .partner-detail-page .pd-empty {
+    padding: 22px 16px; border: 1px dashed #eadcb9; border-radius: 14px;
+    background: #fafdfb; color: var(--pd-muted); text-align: center; font-size: .9rem;
+  }
 
-{% if match %}
-<p>Compatibility score: <strong>{{ match.compatibility_score }}</strong> &middot; Status: <strong>{{ match.status }}</strong></p>
-{% for st in ['Saved', 'Dismissed'] %}
-<form method="post" style="display:inline"
-      action="{{ url_for('matching.set_match_status', user_id=user.user_id, partner_id=partner.user_id) }}">
-  <input type="hidden" name="status" value="{{ st }}">
-  <button type="submit">{{ 'Save' if st == 'Saved' else 'Dismiss' }}</button>
-</form>
-{% endfor %}
-{% endif %}
+  .partner-detail-page .latest-reviews-card {
+    margin-top: 22px; padding: clamp(20px, 4vw, 28px);
+    border: 1px solid var(--pd-line); border-radius: 22px;
+    background: linear-gradient(135deg, #ffffff 0%, #f7fcfa 100%);
+    box-shadow: 0 12px 34px rgba(29, 45, 67, .045);
+  }
+  .partner-detail-page .latest-reviews-heading {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 14px; margin-bottom: 18px;
+  }
+  .partner-detail-page .latest-reviews-heading h2 {
+    margin: 0 0 5px; color: var(--pd-ink); font-size: 1.35rem; letter-spacing: -.025em;
+  }
+  .partner-detail-page .latest-reviews-heading p { margin: 0; color: var(--pd-muted); font-size: .88rem; }
+  .partner-detail-page .latest-reviews-count {
+    flex: 0 0 auto; padding: 7px 11px; border: 1px solid #d7eae4;
+    border-radius: 999px; background: #eff9f5; color: #14756d;
+    font-size: .75rem; font-weight: 800;
+  }
+  .partner-detail-page .latest-review-list {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px;
+  }
+  .partner-detail-page .latest-review-item {
+    min-width: 0; padding: 16px; border: 1px solid #e4eeea;
+    border-radius: 16px; background: rgba(255,255,255,.9);
+  }
+  .partner-detail-page .latest-review-top {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 8px; margin-bottom: 10px;
+  }
+  .partner-detail-page .latest-review-author { min-width: 0; }
+  .partner-detail-page .latest-review-author strong {
+    display: block; color: var(--pd-ink); font-size: .9rem; overflow-wrap: anywhere;
+  }
+  .partner-detail-page .latest-review-author span {
+    display: block; margin-top: 2px; color: var(--pd-muted);
+    font-size: .75rem; overflow-wrap: anywhere;
+  }
+  .partner-detail-page .latest-review-rating {
+    flex: 0 0 auto; padding: 5px 8px; border-radius: 999px;
+    background: #fff5df; color: #94651b; font-size: .76rem;
+    font-weight: 850; white-space: nowrap;
+  }
+  .partner-detail-page .latest-review-comment {
+    margin: 0; color: #4f6175; font-size: .86rem; line-height: 1.55;
+    overflow-wrap: anywhere; white-space: pre-wrap;
+  }
+  .partner-detail-page .latest-review-date { display: block; margin-top: 12px; color: #8a97a7; font-size: .72rem; }
+  .partner-detail-page .latest-reviews-empty {
+    padding: 22px; border: 1px dashed #cfe4dc; border-radius: 15px;
+    background: #f7fcfa; color: #786d5f; text-align: center;
+  }
+  .partner-detail-page .latest-reviews-empty strong { display: block; margin-bottom: 4px; color: var(--pd-ink); font-size: 1rem; }
+  .partner-detail-page .latest-reviews-footer { display: flex; justify-content: flex-end; margin-top: 15px; }
+  .partner-detail-page .latest-reviews-link { display: inline-flex; align-items: center; gap: 7px; color: var(--pd-teal-dark); font-size: .84rem; font-weight: 800; text-decoration: none; }
+  .partner-detail-page .latest-reviews-link:hover { text-decoration: underline; }
+  .partner-detail-page .pd-inactive-note { margin: 12px 0 0; color: #9b6a2d; font-size: .82rem; font-weight: 750; }
+  @media (max-width: 560px) { .partner-detail-page .latest-reviews-heading { flex-direction: column; } }
 
-<h2>Languages</h2>
-<table>
-  <tr><th>Language</th><th>Type</th><th>Level</th></tr>
-  {% for l in languages %}
-  <tr><td>{{ l.language_name }}</td><td>{{ 'Native' if l.is_native else 'Learning' }}</td><td>{{ l.proficiency_level }}</td></tr>
-  {% endfor %}
-</table>
+  @media (max-width: 760px) {
+    .partner-detail-page .pd-hero { grid-template-columns: 1fr; }
+    .partner-detail-page .pd-hero-note { max-width: none; text-align: left; }
+    .partner-detail-page .pd-match { grid-template-columns: 1fr; }
+    .partner-detail-page .pd-actions { justify-content: flex-start; }
+    .partner-detail-page .pd-sections { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 480px) {
+    .partner-detail-page .pd-identity { align-items: flex-start; gap: 12px; }
+    .partner-detail-page .pd-avatar { width: 58px; height: 58px; flex-basis: 58px; border-radius: 18px; font-size: 1.55rem; }
+    .partner-detail-page .pd-panel { padding: 17px; }
+    .partner-detail-page .pd-time-row { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .partner-detail-page .pd-button { transition: none; }
+    .partner-detail-page .pd-button:hover { transform: none; }
+  }
+</style>
 
-<h2>Common weekly times</h2>
-<table>
-  <tr><th>Your time ({{ user.timezone }})</th><th>Partner's time ({{ partner.timezone }})</th><th>Minutes</th></tr>
-  {% for c in common %}
-  <tr><td>{{ c.my_time }}</td><td>{{ c.partner_time }}</td><td>{{ c.minutes }}</td></tr>
+<div class="partner-detail-page">
+  <div class="pd-topline">
+    <span class="pd-eyebrow">Your next language connection</span>
+    <a class="pd-back" href="{{ url_for('matching.partner_discovery', user_id=user.user_id) }}">← Back to recommendations</a>
+  </div>
+
+  <section class="pd-hero">
+    <div class="pd-identity">
+      <div class="pd-avatar" aria-hidden="true">{{ partner.full_name[:1]|upper }}</div>
+      <div>
+        <h1 class="pd-name">{{ partner.full_name }}</h1>
+        <div class="pd-handle">@{{ partner.username }}</div>
+        <div class="pd-meta">
+          <span class="pd-pill">◷ {{ partner.timezone }}</span>
+          <span class="pd-pill">Language exchange partner</span>
+        </div>
+      </div>
+    </div>
+    <div class="pd-hero-note">
+      Good conversations start with shared interests, complementary languages and a time that works for both of you.
+      {% if partner.is_active %}
+        <a class="pd-button pd-button-arrange" href="{{ url_for('sessions.arrange_session', user_id=user.user_id, partner_id=partner.user_id, single_partner=1) }}">Arrange session →</a>
+      {% else %}
+        <p class="pd-inactive-note">This account is no longer active.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if partner.bio %}
+    <div class="pd-bio">
+      <span class="pd-bio-label">A little about {{ partner.full_name.split(' ')[0] }}</span>
+      {{ partner.bio }}
+    </div>
   {% else %}
-  <tr><td colspan="3">No common time.</td></tr>
-  {% endfor %}
-</table>
+    <div class="pd-bio"><span class="pd-bio-label">About</span>No bio has been added yet.</div>
+  {% endif %}
+
+  {% if partner.is_active %}
+    <div class="pd-report-row">
+      <p>Concerned about this account or its behaviour? Let our moderation team know.</p>
+      <a class="pd-report-link" href="{{ url_for('reviews.submit_report', reported_id=partner.user_id) }}">Report user</a>
+    </div>
+  {% endif %}
+
+  {% if match %}
+    <section class="pd-match">
+      <div>
+        <h2>Partner match overview</h2>
+        <div class="pd-scoreline">
+          <span class="pd-score">{{ match.compatibility_score }}</span>
+          <span class="pd-status">Compatibility score · Status: <strong>{{ match.status }}</strong></span>
+        </div>
+      </div>
+      <div class="pd-actions">
+        <form method="post" action="{{ url_for('matching.set_match_status', user_id=user.user_id, partner_id=partner.user_id) }}">
+          <input type="hidden" name="status" value="{{ 'Recommended' if match.status == 'Saved' else 'Saved' }}">
+          <button class="pd-button pd-button-save" type="submit">{{ 'Remove saved' if match.status == 'Saved' else 'Save partner' }}</button>
+        </form>
+        <form method="post" action="{{ url_for('matching.set_match_status', user_id=user.user_id, partner_id=partner.user_id) }}">
+          <input type="hidden" name="status" value="Dismissed">
+          <button class="pd-button pd-button-dismiss" type="submit">Dismiss</button>
+        </form>
+      </div>
+    </section>
+  {% endif %}
+
+  <div class="pd-sections">
+    <section class="pd-panel">
+      <div class="pd-panel-head">
+        <h2>Languages</h2>
+        <p class="pd-panel-sub">Languages {{ partner.full_name.split(' ')[0] }} speaks and is learning.</p>
+      </div>
+      {% if languages %}
+        <div class="pd-language-list">
+          {% for l in languages %}
+            <div class="pd-language">
+              <div class="pd-language-icon" aria-hidden="true">{{ l.language_name[:1]|upper }}</div>
+              <div>
+                <div class="pd-language-name">{{ l.language_name }}</div>
+                <div class="pd-language-type">{{ 'Native language' if l.is_native else 'Currently learning' }}</div>
+              </div>
+              <span class="pd-level">{{ l.proficiency_level }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="pd-empty">No language information is available yet.</div>
+      {% endif %}
+    </section>
+
+    <section class="pd-panel">
+      <div class="pd-panel-head">
+        <h2>Common weekly times</h2>
+        <p class="pd-panel-sub">Overlapping availability shown in both local time zones.</p>
+      </div>
+      {% if common %}
+        <div class="pd-time-list">
+          {% for c in common %}
+            <div class="pd-time">
+              <div class="pd-time-row">
+                <div>
+                  <div class="pd-time-label">Your time · {{ user.timezone }}</div>
+                  <div class="pd-time-value">{{ c.my_time }}</div>
+                </div>
+                <span class="pd-time-minutes">{{ c.minutes }} min overlap</span>
+              </div>
+              <div class="pd-time-partner">
+                <div class="pd-time-label">Partner's time · {{ partner.timezone }}</div>
+                <div class="pd-time-value">{{ c.partner_time }}</div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="pd-empty">No common time is currently available. You can update your availability and check recommendations again.</div>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="latest-reviews-card" aria-labelledby="latest-reviews-heading">
+    <div class="latest-reviews-heading">
+      <div>
+        <p class="pd-eyebrow">Community feedback</p>
+        <h2 id="latest-reviews-heading">Latest reviews</h2>
+        <p>The three most recent reviews received by {{ partner.full_name }}.</p>
+      </div>
+      <span class="latest-reviews-count">{{ latest_reviews|length }} recent {{ 'review' if latest_reviews|length == 1 else 'reviews' }}</span>
+    </div>
+
+    {% if latest_reviews %}
+      <div class="latest-review-list">
+        {% for review in latest_reviews %}
+          <article class="latest-review-item">
+            <div class="latest-review-top">
+              <div class="latest-review-author">
+                <strong>{{ review.reviewer_name }}</strong>
+                <span>@{{ review.reviewer_username }}</span>
+              </div>
+              <span class="latest-review-rating" aria-label="{{ review.rating }} out of 5 stars">★ {{ review.rating }}/5</span>
+            </div>
+            <p class="latest-review-comment">{{ review.comment if review.comment else 'No written comment.' }}</p>
+            <time class="latest-review-date" datetime="{{ review.created_at.isoformat() if review.created_at else '' }}">
+              {{ review.created_at.strftime('%b %d, %Y') if review.created_at else 'Date unavailable' }} · Session #{{ review.session_id }}
+            </time>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="latest-reviews-empty">
+        <strong>No reviews yet</strong>
+        This partner hasn't received any reviews.
+      </div>
+    {% endif %}
+
+    <div class="latest-reviews-footer">
+      <a class="latest-reviews-link" href="{{ url_for('reviews.user_reviews', user_id=partner.user_id) }}">View all reviews <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+</div>
 {% endblock %}

@@ -1,51 +1,481 @@
 {% extends "base.html" %}
-{% block title %}Availability of {{ user.full_name }}{% endblock %}
+{% block title %}Availability · {{ user.full_name }} · PolyGlot Connect{% endblock %}
+
+{% block page_styles %}
+<style>
+  .availability-page { max-width: 1120px; margin: 0 auto; }
+  .availability-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: clamp(24px, 4vw, 42px);
+    border: 1px solid #eadcb9;
+    border-radius: 26px;
+    background:
+      radial-gradient(circle at 88% 12%, rgba(255,255,255,.92), transparent 28%),
+      linear-gradient(120deg, #fff0bf 0%, #fff8e9 58%, #edf8f4 100%);
+    box-shadow: 0 16px 42px rgba(26, 84, 75, .06);
+  }
+  .availability-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    margin-bottom: 13px;
+    padding: 7px 11px;
+    border: 1px solid #eadcb9;
+    border-radius: 999px;
+    color: #041b45;
+    background: rgba(255,255,255,.72);
+    font-size: 11px;
+    font-weight: 850;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+  }
+  .availability-hero h1 {
+    max-width: 640px;
+    margin: 0;
+    color: #17243b;
+    font-size: clamp(28px, 4vw, 43px);
+    line-height: 1.08;
+    letter-spacing: -.045em;
+  }
+  .availability-hero p {
+    max-width: 590px;
+    margin: 13px 0 0;
+    color: #786d5f;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  .availability-hero-art {
+    flex: 0 0 auto;
+    width: clamp(110px, 17vw, 176px);
+    padding: 8px;
+  }
+  .availability-hero-art img {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 13px 14px rgba(40, 84, 88, .13));
+  }
+  .availability-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 26px 0 15px;
+  }
+  .availability-toolbar h2,
+  .availability-form-card h2 { margin: 0; color: #17243b; font-size: 20px; letter-spacing: -.025em; }
+  .timezone-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 13px;
+    border: 1px solid #eadcb9;
+    border-radius: 999px;
+    color: #655b4f;
+    background: #fff;
+    font-size: 12px;
+    font-weight: 750;
+  }
+  .availability-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(290px, .85fr);
+    align-items: start;
+    gap: 20px;
+  }
+  .availability-list-card,
+  .availability-form-card {
+    border: 1px solid #e0ebe6;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 12px 32px rgba(33, 67, 69, .055);
+  }
+  .availability-list-card { overflow: hidden; }
+  .availability-card-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 19px 21px;
+    border-bottom: 1px solid #edf2ef;
+  }
+  .availability-card-heading strong { color: #17243b; font-size: 14px; }
+  .availability-count {
+    padding: 5px 9px;
+    border-radius: 999px;
+    color: #041b45;
+    background: #fff0bf;
+    font-size: 11px;
+    font-weight: 850;
+  }
+  .availability-slot {
+    display: block;
+    padding: 16px 21px;
+    border-bottom: 1px solid #edf2ef;
+  }
+  .availability-slot:last-child { border-bottom: 0; }
+  .availability-slot-top {
+    display: grid;
+    grid-template-columns: minmax(92px, .72fr) minmax(170px, 1.25fr) auto;
+    align-items: center;
+    gap: 14px;
+  }
+  .availability-day {
+    color: #17243b;
+    font-size: 13px;
+    font-weight: 850;
+  }
+  .availability-time {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #041b45;
+    font-size: 13px;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+  }
+  .availability-time span {
+    padding: 8px 10px;
+    border: 1px solid #eadcb9;
+    border-radius: 10px;
+    background: #fff8e9;
+  }
+  .availability-time small { color: #91a19e; font-size: 10px; font-weight: 750; }
+  .availability-slot-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+    white-space: nowrap;
+  }
+  .availability-delete { margin: 0; }
+  .availability-delete button,
+  .availability-edit-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 35px;
+    padding: 8px 11px;
+    border: 1px solid #e4e9e6;
+    border-radius: 10px;
+    color: #041b45;
+    background: #f7faf8;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .availability-edit-toggle:hover { border-color: #d8e7e1; background: #edf7f3; }
+  .availability-delete button {
+    border-color: #f1d9d5;
+    color: #ad5b51;
+    background: #fff8f6;
+  }
+  .availability-delete button:hover { border-color: #e9bdb6; background: #fff0ed; }
+  .availability-edit-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 12px;
+    width: calc(100% - 112px);
+    margin: 13px 0 0 112px;
+    padding: 14px;
+    border: 1px solid #e4eee9;
+    border-radius: 13px;
+    background: #f8fbf9;
+    box-sizing: border-box;
+  }
+  .availability-edit-form[hidden] { display: none !important; }
+  .availability-edit-form .availability-field {
+    min-width: 0;
+    margin: 0;
+  }
+  .availability-edit-form .availability-field label { font-size: 10px; }
+  .availability-edit-form .availability-field input,
+  .availability-edit-form .availability-field select {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    font-size: 12px;
+  }
+  .availability-edit-footer {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  .availability-save-button {
+    min-height: 40px;
+    padding: 0 15px;
+    border: 0;
+    border-radius: 10px;
+    color: #fff;
+    background: #08295f;
+    font-size: 11px;
+    font-weight: 850;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .availability-save-button:hover { background: #041b45; }
+  .availability-empty {
+    padding: 38px 24px;
+    color: #786d5f;
+    text-align: center;
+  }
+  .availability-empty-mark {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 12px;
+    border-radius: 16px;
+    color: #08295f;
+    background: #fff0bf;
+    font-size: 23px;
+  }
+  .availability-empty strong { display: block; margin-bottom: 5px; color: #17243b; }
+  .availability-empty p { margin: 0; font-size: 12px; line-height: 1.6; }
+  .availability-form-card { padding: 21px; }
+  .availability-form-card > p {
+    margin: 8px 0 19px;
+    color: #786d5f;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .availability-field { display: grid; gap: 7px; margin-bottom: 14px; }
+  .availability-field label { color: #33404f; font-size: 12px; font-weight: 800; }
+  .availability-field select,
+  .availability-field input {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid #eadcb9;
+    border-radius: 11px;
+    color: #17243b;
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+  }
+  .availability-field select:focus,
+  .availability-field input:focus { border-color: #08295f; outline: 3px solid rgba(7,155,145,.12); }
+  .availability-time-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .availability-add-button {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 3px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #08295f, #08295f);
+    box-shadow: 0 8px 17px rgba(7, 155, 145, .15);
+  }
+  .availability-add-button:hover { background: #041b45; }
+  .availability-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 16px;
+    padding: 12px 13px;
+    border: 1px solid #f0e7cf;
+    border-radius: 12px;
+    color: #786a4b;
+    background: #fffaf0;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .availability-note strong { color: #665735; }
+  .availability-footer-link { margin-top: 22px; text-align: center; }
+  .availability-footer-link a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #041b45;
+    font-size: 13px;
+    font-weight: 850;
+    text-decoration: none;
+  }
+  .availability-footer-link a:hover { text-decoration: underline; }
+  @media (max-width: 800px) {
+    .availability-layout { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .availability-hero { padding: 23px 20px; }
+    .availability-hero-art { width: 92px; margin-right: -8px; }
+    .availability-hero p { font-size: 13px; }
+    .availability-slot { padding: 14px; }
+    .availability-slot-top { grid-template-columns: minmax(0, 1fr) auto; gap: 9px; }
+    .availability-day { grid-column: 1; }
+    .availability-time { grid-column: 1; }
+    .availability-slot-actions { grid-column: 2; grid-row: 1 / span 2; }
+    .availability-edit-form {
+      grid-template-columns: 1fr;
+      width: 100%;
+      margin-left: 0;
+    }
+    .availability-card-heading { padding: 16px; }
+    .availability-time span { padding: 7px 8px; }
+  }
+</style>
+{% endblock %}
+
 {% block content %}
-<h1>Weekly availability of {{ user.full_name }}</h1>
-<p class="muted">FR-04: recurring weekly slots in local time ({{ user.timezone }}).
-  <a href="{{ url_for('matching.partner_discovery', user_id=user.user_id) }}">Partner recommendations</a></p>
+<section class="availability-page">
+  <header class="availability-hero">
+    <div>
+      <div class="availability-kicker"><span aria-hidden="true">✦</span> FR-04 · Weekly schedule</div>
+      <h1>Make time for a new conversation.</h1>
+      <p>Choose the hours that work for you. Your availability helps find language partners who can practise when you can.</p>
+    </div>
+    <div class="availability-hero-art" aria-hidden="true">
+      <img src="{{ url_for('static', filename='images/bee-mascot.webp') }}" alt="">
+    </div>
+  </header>
 
-{% for category, message in get_flashed_messages(with_categories=true) %}
-  <p class="muted"><strong>{{ message }}</strong></p>
-{% endfor %}
+  <div class="availability-toolbar">
+    <h2>Your weekly availability</h2>
+    <div class="timezone-pill"><span aria-hidden="true">◷</span> Your local time · {{ user.timezone }}</div>
+  </div>
 
-<table>
-  <tr><th>Day</th><th>Start</th><th>End</th><th>Change</th><th>Delete</th></tr>
-  {% for s in slots %}
-  <tr>
-    <td>{{ days[s.day_of_week] }}</td>
-    <td>{{ s.start_time }}</td>
-    <td>{{ s.end_time }}</td>
-    <td>
-      <form method="post" action="{{ url_for('matching.update_availability', user_id=user.user_id, availability_id=s.availability_id) }}">
-        <select name="day_of_week">
-          {% for num, name in days.items() %}<option value="{{ num }}" {% if num == s.day_of_week %}selected{% endif %}>{{ name }}</option>{% endfor %}
-        </select>
-        <input type="time" name="start_time" value="{{ s.start_time }}" required>
-        <input type="time" name="end_time" value="{{ s.end_time }}" required>
-        <button type="submit">Save</button>
+  <div class="availability-layout">
+    <section class="availability-list-card" aria-label="Current weekly availability slots">
+      <div class="availability-card-heading">
+        <strong>Available practice times</strong>
+        <span class="availability-count">{{ slots|length }} {{ 'slot' if slots|length == 1 else 'slots' }}</span>
+      </div>
+
+      {% for s in slots %}
+        <article class="availability-slot">
+          <div class="availability-slot-top">
+            <div class="availability-day">{{ days[s.day_of_week] }}</div>
+            <div class="availability-time">
+              <span>{{ s.start_time.strftime('%H:%M') if s.start_time.strftime is defined else (s.start_time|string)[:5] }}</span>
+              <small>TO</small>
+              <span>{{ s.end_time.strftime('%H:%M') if s.end_time.strftime is defined else (s.end_time|string)[:5] }}</span>
+            </div>
+            <div class="availability-slot-actions">
+              <button class="availability-edit-toggle" type="button"
+                      data-availability-edit-toggle aria-expanded="false"
+                      aria-controls="edit-availability-{{ s.availability_id }}">Edit</button>
+              <form class="availability-delete" method="post"
+                    action="{{ url_for('matching.delete_availability', user_id=user.user_id, availability_id=s.availability_id) }}">
+                <button type="submit" aria-label="Delete {{ days[s.day_of_week] }} slot from {{ s.start_time }} to {{ s.end_time }}">Remove</button>
+              </form>
+            </div>
+          </div>
+
+          <form id="edit-availability-{{ s.availability_id }}"
+                class="availability-edit-form" data-availability-editor hidden
+                method="post"
+                action="{{ url_for('matching.update_availability', user_id=user.user_id, availability_id=s.availability_id) }}">
+            <div class="availability-field">
+              <label for="edit-day-{{ s.availability_id }}">Day of the week</label>
+              <select id="edit-day-{{ s.availability_id }}" name="day_of_week" required>
+                {% for num, name in days.items() %}
+                  <option value="{{ num }}" {% if num == s.day_of_week %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="availability-field">
+              <label for="edit-start-{{ s.availability_id }}">Start time</label>
+              <input id="edit-start-{{ s.availability_id }}" type="text"
+                     name="start_time"
+                     value="{{ s.start_time.strftime('%H:%M') if s.start_time.strftime is defined else (s.start_time|string)[:5] }}"
+                     autocomplete="off" spellcheck="false"
+                     pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5"
+                     placeholder="18:30" title="Enter time in 24-hour format, for example 18:30" required>
+            </div>
+            <div class="availability-field">
+              <label for="edit-end-{{ s.availability_id }}">End time</label>
+              <input id="edit-end-{{ s.availability_id }}" type="text"
+                     name="end_time"
+                     value="{{ s.end_time.strftime('%H:%M') if s.end_time.strftime is defined else (s.end_time|string)[:5] }}"
+                     autocomplete="off" spellcheck="false"
+                     pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5"
+                     placeholder="20:30" title="Enter time in 24-hour format, for example 20:30" required>
+            </div>
+            <div class="availability-edit-footer">
+              <button class="availability-save-button" type="submit">Save changes</button>
+            </div>
+          </form>
+        </article>
+      {% else %}
+        <div class="availability-empty">
+          <div class="availability-empty-mark" aria-hidden="true">◷</div>
+          <strong>No availability added yet</strong>
+          <p>Add your first weekly time slot to help other learners find a time to practise with you.</p>
+        </div>
+      {% endfor %}
+    </section>
+
+    <aside class="availability-form-card">
+      <div class="availability-kicker">＋ Add a time slot</div>
+      <h2>When are you free?</h2>
+      <p>Add a recurring weekly window when you are available for language practice. Use 24-hour time (HH:MM), for example 18:30.</p>
+
+      <form method="post" action="{{ url_for('matching.add_availability', user_id=user.user_id) }}">
+        <div class="availability-field">
+          <label for="availability-day">Day of the week</label>
+          <select id="availability-day" name="day_of_week">
+            {% for num, name in days.items() %}
+              <option value="{{ num }}">{{ name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="availability-time-fields">
+          <div class="availability-field">
+            <label for="availability-start">Start time</label>
+            <input id="availability-start" type="text" name="start_time"
+                   autocomplete="off" spellcheck="false"
+                   pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5"
+                   placeholder="18:30" title="Enter time in 24-hour format, for example 18:30" required>
+          </div>
+          <div class="availability-field">
+            <label for="availability-end">End time</label>
+            <input id="availability-end" type="text" name="end_time"
+                   autocomplete="off" spellcheck="false"
+                   pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5"
+                   placeholder="20:30" title="Enter time in 24-hour format, for example 20:30" required>
+          </div>
+        </div>
+
+        <button class="availability-add-button" type="submit">Add availability <span aria-hidden="true">→</span></button>
       </form>
-    </td>
-    <td>
-      <form method="post" action="{{ url_for('matching.delete_availability', user_id=user.user_id, availability_id=s.availability_id) }}">
-        <button type="submit">Delete</button>
-      </form>
-    </td>
-  </tr>
-  {% else %}
-  <tr><td colspan="5">No slots yet.</td></tr>
-  {% endfor %}
-</table>
 
-<h2>Add a slot</h2>
-<form method="post" action="{{ url_for('matching.add_availability', user_id=user.user_id) }}">
-  <select name="day_of_week">
-    {% for num, name in days.items() %}<option value="{{ num }}">{{ name }}</option>{% endfor %}
-  </select>
-  <input type="time" name="start_time" required>
-  <input type="time" name="end_time" required>
-  <button type="submit">Add</button>
-</form>
-<p class="muted">Overlapping slots on the same day are rejected by the database (EXCLUDE constraint).
-  A slot cannot cross midnight: enter 23:00-24:00 as 23:00-23:59 and add the rest to the next day.</p>
+      <div class="availability-note">
+        <span aria-hidden="true">ⓘ</span>
+        <div><strong>A quick scheduling note</strong><br>Overlapping slots on the same day are rejected by the database (EXCLUDE constraint). A slot cannot cross midnight: enter 23:00-24:00 as 23:00-23:59 and add the rest to the next day.</div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="availability-footer-link">
+    <a href="{{ url_for('matching.partner_discovery', user_id=user.user_id) }}">Explore your partner recommendations <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll("[data-availability-edit-toggle]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const editorId = button.getAttribute("aria-controls");
+      const editor = document.getElementById(editorId);
+      if (!editor) return;
+
+      const willOpen = editor.hidden;
+      editor.hidden = !willOpen;
+      button.setAttribute("aria-expanded", String(willOpen));
+
+      if (willOpen) {
+        const firstField = editor.querySelector("select, input");
+        if (firstField) firstField.focus();
+      }
+    });
+  });
+</script>
+
 {% endblock %}
